@@ -1,0 +1,12 @@
+# The local Docker setup (compose.yaml). App\Bootstrap loads this after config/local.neon, which belongs
+# to the Mac, so the database is always the `db` container, whatever local.neon says.
+
+parameters:
+	database:
+		host: db
+		port: 3306
+		name: kobra
+		user: root
+		password: 'root'
+		# the mariadb:10.11 image; any 10.11.x selects the same Doctrine platform
+		serverVersion: '10.11.11-MariaDB'
