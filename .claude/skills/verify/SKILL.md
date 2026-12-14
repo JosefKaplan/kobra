@@ -11,8 +11,10 @@ The app may already be running on port 8000 (check `curl -s -o /dev/null -w "%{h
 
 ```bash
 npm run build                      # www/assets is gitignored; required after clone/asset changes
-php -S localhost:8000 -t www       # needs MySQL up (credentials in config/common.neon, root/root)
+docker compose up -d               # PHP 8.5 + Apache on :8000 and MariaDB 10.11 (see CLAUDE.md → Commands)
 ```
+
+PHP and Composer exist only in the container: `docker compose exec app php bin/console …`, `docker compose exec app composer phpstan`. PHP errors and Apache's log: `docker compose logs app`; Tracy's in `log/`.
 
 Templates recompile automatically in debug mode — no cache clearing needed after editing `.latte` files.
 

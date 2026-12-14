@@ -1,5 +1,6 @@
 # Machine-specific overrides for Kobra.
 # Copy to config/local.neon (gitignored) and edit. Bootstrap loads it automatically.
+# In the local Docker setup config/docker.neon is loaded after it, so the database below doesn't apply there.
 #
 # After changing this file's *content*, delete temp/cache/nette.configurator/
 # — bin/console runs in non-debug mode and keeps the cached DI container otherwise.
@@ -7,7 +8,7 @@
 parameters:
 	database:
 		host: localhost
-		port: 3306   # e.g. 33061 for a Homebrew mariadb@10.11 instance kept off the default port
+		port: 3306
 		name: kobra
 		user: kobra
 		password: 'secret'

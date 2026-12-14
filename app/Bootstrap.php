@@ -35,6 +35,13 @@ class Bootstrap
 	public function initializeEnvironment(): void
 	{
 		//$this->configurator->setDebugMode('secret@23.75.345.200'); // zapnout pro remote IP
+
+		// In Docker a request reaches Apache from the Docker network, never from 127.0.0.1, so Nette would
+		// always pick production mode. The console keeps its usual non-debug mode.
+		if (self::isLocalDocker() && PHP_SAPI !== 'cli') {
+			$this->configurator->setDebugMode(true);
+		}
+
 		$this->configurator->enableTracy($this->rootDir . '/log');
 	}
 
@@ -49,5 +56,17 @@ class Bootstrap
 		if (is_file($configDir . '/local.neon')) {
 			$this->configurator->addConfig($configDir . '/local.neon');
 		}
+
+		// After local.neon, which belongs to the Mac: in Docker the database is the `db` container
+		if (self::isLocalDocker()) {
+			$this->configurator->addConfig($configDir . '/docker.neon');
+		}
+	}
+
+
+	/** Set by compose.yaml, which is local development only (published on the Mac's 127.0.0.1). */
+	private static function isLocalDocker(): bool
+	{
+		return getenv('KOBRA_DOCKER') === '1';
 	}
 }

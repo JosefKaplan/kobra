@@ -93,6 +93,8 @@ orm:
 	managers:
 		default:
 			connection: default
+			# PHP 8.4+ native lazy objects for entity proxies; symfony/var-exporter 8 dropped the LazyGhost fallback.
+			lazyNativeObjects: true
 			mapping:
 				App\Entity:
 					type: attributes
