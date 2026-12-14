@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Helpers;
 
+use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\Checkbox;
+use Nette\Forms\Controls\CheckboxList;
+use Nette\Forms\Controls\RadioList;
 use Nette\Forms\Form;
 use Nette\Forms\Rendering\DefaultFormRenderer;
 
@@ -33,6 +36,10 @@ final class BootstrapFormRenderer
 
 		$usedPrimary = false;
 		foreach ($form->getControls() as $control) {
+			if (!$control instanceof BaseControl) {
+				continue; // a custom control without Nette's HTML prototypes — nothing to style
+			}
+
 			$type = $control->getOption('type');
 
 			if ($type === 'button') {
@@ -45,12 +52,9 @@ final class BootstrapFormRenderer
 			} elseif ($type === 'select') {
 				$control->getControlPrototype()->addClass('form-select');
 
-			} elseif (in_array($type, ['checkbox', 'radio'], true)) {
-				if ($control instanceof Checkbox) {
-					$control->getLabelPrototype()->addClass('form-check-label');
-				} else {
-					$control->getItemLabelPrototype()->addClass('form-check-label');
-				}
+			} elseif ($control instanceof Checkbox || $control instanceof CheckboxList || $control instanceof RadioList) {
+				$itemLabel = $control instanceof Checkbox ? $control->getLabelPrototype() : $control->getItemLabelPrototype();
+				$itemLabel->addClass('form-check-label');
 				$control->getControlPrototype()->addClass('form-check-input');
 				$control->getContainerPrototype()->setName('div')->addClass('form-check');
 			}

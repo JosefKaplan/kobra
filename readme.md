@@ -1,76 +1,72 @@
 # Kobra – Nette Framework
 
-Robustní základ pro webové aplikace postavený na Nette frameworku s Doctrine ORM.
-Aplikace poskytuje core funkcionalitu pro správu uživatelů, registraci a přihlašování.
+Robustní základ pro webové aplikace postavený na Nette frameworku s Doctrine ORM. Aplikace poskytuje core funkcionalitu
+pro správu uživatelů, registraci a přihlašování.
 
 ---
 
 ## Požadavky
 
-| Požadavek | Verze |
-|-----------|-------|
-| PHP       | ≥ 8.2 |
+| Požadavek | Verze                                                 |
+|-----------|-------------------------------------------------------|
+| PHP       | 8.5                                                   |
 | MariaDB   | ≥ 10.6 (doporučeno 10.11 LTS); MySQL 8 rovněž funguje |
-| Composer  | ≥ 2.x |
-| Node.js   | ≥ 18 *(nutné pro sestavení frontend assets)* |
+| Composer  | ≥ 2.x                                                 |
+| Node.js   | ≥ 18 *(nutné pro sestavení frontend assets)*          |
 
 ---
 
 ## Lokální spuštění (pro vývojáře)
 
-### 1. Klonování a instalace závislostí
+Lokálně běží PHP 8.5 (s Apache) a MariaDB 10.11 v Dockeru (`compose.yaml`). Docker je jen pro vývoj, hosting má vlastní
+PHP a MariaDB. Na Macu stačí Docker Desktop a Node.js. PHP z Homebrew se nepoužívá, takže ostatní projekty na stroji to
+nijak neovlivní.
+
+### 1. Klonování a první spuštění
 
 ```bash
 git clone <URL_REPOZITÁŘE>
 cd <nazev-slozky>
-composer install
+docker compose up -d --build                  # poprvé sestaví image s PHP 8.5 (pár minut)
+docker compose exec app composer install
+docker compose exec app php bin/console migrations:migrate --no-interaction
 npm install
-npm run build   # sestaví CSS/JS do www/assets/ (složka není v gitu)
+npm run build                                 # sestaví CSS/JS do www/assets/ (složka není v gitu)
 ```
 
-### 2. Nastavení databáze
+Aplikace běží na **http://localhost:8000**. Apache v kontejneru čte `www/.htaccess` stejně jako hosting. Migrace založí
+tabulky, výchozího admina (`admin` / `Admin123`) a obsah webu. Obrázky obsahu v gitu nejsou, do `www/uploads/` je
+potřeba je nakopírovat zvlášť.
 
-Připojení se konfiguruje v `config/common.neon` (sekce `parameters > database`).
-Výchozí nastavení:
-
-```yaml
-parameters:
-    database:
-        host: localhost
-        name: kobra
-        user: root
-        password: 'root'
-        serverVersion: '10.11.11-MariaDB'   # musí odpovídat reálné verzi serveru (SELECT VERSION())
-```
-
-> Pokud vaše databáze běží s jiným heslem, portem nebo verzí, upravte tyto hodnoty
-> (nejlépe v `config/local.neon` – viz `config/local.neon.example`).
-> Pro lokální vývoj proti MySQL 8 nastavte `serverVersion: '8.0'`.
-
-**macOS + Homebrew, když chceš vyvíjet proti reálné MariaDB vedle nativního `mysql`:**
-`brew services start mariadb@10.11` nepoužívat — formule má natvrdo stejný datadir/port
-jako formule `mysql` (kolize dat). Místo toho `bin/mariadb-dev start|stop|status` — spustí
-Homebrew MariaDB 10.11 na vlastním datadiru a portu `33061`, nezávisle na `mysql`
-(obojí může běžet zároveň, není třeba nic vypínat). Pak v `config/local.neon`:
-`host: 127.0.0.1`, `port: 33061`, `serverVersion: '10.11.19-MariaDB'` (ověř `SELECT VERSION();`).
-
-#### a) Pomocí Doctrine Migrations (doporučeno)
+### 2. Každodenní práce
 
 ```bash
-# Vytvoření prázdné databáze (pokud ještě neexistuje) – klient `mysql` funguje i pro MariaDB
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS kobra CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-
-# Spuštění migrací (včetně vytvoření tabulek a vložení výchozích dat)
-php bin/console migrations:migrate --no-interaction
+docker compose up -d                          # spustí PHP i MariaDB (zastaví je `docker compose stop`)
+npm run dev                                   # Vite s HMR běží na Macu, PHP v kontejneru ho najde samo
+docker compose exec app composer phpstan
+docker compose exec app php bin/console <příkaz>
+docker compose logs -f app                    # výstup Apache a PHP (Tracy loguje do log/)
 ```
 
-### 3. Spuštění lokálního serveru
+- **PHP a Composer** pouštěj vždycky přes `docker compose exec app …`. Na Macu je jiné PHP a Composer tam skončí hláškou
+  `Your Composer dependencies require a PHP version ">= 8.5.0"`.
+- **Nastavení PHP** je v `docker/php/dev.ini` (output buffering, upload do 16 MB). Po změně stačí
+  `docker compose restart app`. Změna `docker/php/Dockerfile` (třeba nové rozšíření) chce
+  `docker compose up -d --build`.
+- **Databáze** je kontejner `db`: MariaDB 10.11, databáze `kobra`, `root` / `root`. Data drží Docker volume, takže
+  přežijí restart i `docker compose down`. Z Macu (PhpStorm, TablePlus…) se připojíš na `127.0.0.1:33062`. Připojení pro
+  aplikaci nastavuje `config/docker.neon`, které má přednost i před `config/local.neon`.
+- **Databáze od nuly:** `docker compose down -v` smaže i data. Pak `docker compose up -d` a migrace.
+- **PhpStorm:** Settings → PHP → CLI Interpreter → `+` → From Docker… → Docker Compose, služba
+  `app`. Složka projektu se mapuje na `/var/www/html`.
 
-```bash
-php -S localhost:8000 -t www
-```
+### Bez Dockeru
 
-Aplikace se otevře na adrese **http://localhost:8000**.
+Jde to i s PHP 8.5 a MariaDB přímo na stroji. Databázi nastav v `config/local.neon` (viz
+`config/local.neon.example`) a vytvoř ji (`CREATE DATABASE kobra CHARACTER SET utf8mb4 COLLATE
+utf8mb4_unicode_ci`). PHP musí mít zapnutý `output_buffering` a `upload_max_filesize` i
+`post_max_size` aspoň 8 MB (viz `docker/php/dev.ini`). Pak `php bin/console migrations:migrate
+--no-interaction` a `php -S localhost:8000 -t www`.
 
 ---
 
@@ -95,12 +91,12 @@ s přepisem databázových parametrů):
 
 ```yaml
 parameters:
-    database:
-        host: <db-server>
-        name: kobra
-        user: <db-uzivatel>
-        password: '<db-heslo>'
-        serverVersion: '10.11.11-MariaDB'   # reálná verze DB serveru
+  database:
+    host: <db-server>
+    name: kobra
+    user: <db-uzivatel>
+    password: '<db-heslo>'
+    serverVersion: '10.11.11-MariaDB'   # reálná verze DB serveru
 ```
 
 Spusťte migrace:
@@ -141,7 +137,7 @@ server {
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         include fastcgi_params;
     }
@@ -164,8 +160,8 @@ chmod -R 775 temp/ log/ www/uploads/ www/thumbs/
 
 ### 6. Produkční režim
 
-Pro produkci doporučujeme v souboru `app/Bootstrap.php` vypnout Tracy debugger
-(nebo ho omezit jen na vybrané IP adresy):
+Pro produkci doporučujeme v souboru `app/Bootstrap.php` vypnout Tracy debugger (nebo ho omezit jen na vybrané IP
+adresy):
 
 ```php
 // $this->configurator->setDebugMode('secret@23.75.345.200');
@@ -176,8 +172,8 @@ $this->configurator->setDebugMode(false);
 
 ## Doctrine ORM & Migrations
 
-Projekt používá **Doctrine ORM** přes balíčky [Nettrine](https://github.com/nettrine).
-Entity se nacházejí v `app/Entity/`, migrace v `migrations/`.
+Projekt používá **Doctrine ORM** přes balíčky [Nettrine](https://github.com/nettrine). Entity se nacházejí v
+`app/Entity/`, migrace v `migrations/`.
 
 ### Dostupné CLI příkazy
 
@@ -217,8 +213,8 @@ php bin/console list
 
 Po spuštění migrací jsou k dispozici:
 
-| Uživatel | Heslo     | Role  |
-|----------|-----------|-------|
+| Uživatel | Heslo      | Role  |
+|----------|------------|-------|
 | `admin`  | `Admin123` | admin |
 
 ---

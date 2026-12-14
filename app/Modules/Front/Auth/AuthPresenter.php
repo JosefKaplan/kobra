@@ -20,7 +20,7 @@ class AuthPresenter extends BasePresenter
 	public function createComponentLoginForm(): Form
 	{
 		$form = $this->formFactory->createLoginForm();
-		$form['submit']->caption = FormHelper::LABEL_SUBMIT_LOGIN;
+		$form['submit']->setCaption(FormHelper::LABEL_SUBMIT_LOGIN);
 		$form->onSuccess[] = [$this, 'onLoginFormSuccess'];
 		return $form;
 	}
@@ -48,7 +48,7 @@ class AuthPresenter extends BasePresenter
 	public function createComponentRegisterForm(): Form
 	{
 		$form = $this->formFactory->createRegisterForm();
-		$form['submit']->caption = FormHelper::LABEL_SUBMIT_REGISTER;
+		$form['submit']->setCaption(FormHelper::LABEL_SUBMIT_REGISTER);
 
 		$form->onSuccess[] = [$this, 'onRegisterFormSuccess'];
 

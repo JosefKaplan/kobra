@@ -22,15 +22,17 @@ use Doctrine\Migrations\AbstractMigration;
  * 2. Vyexportuj obsah a vygeneruj náhledy (po každé další změně obsahu znovu, dokud migrace neběžela
  *    na produkci):
  *
- *        php bin/console app:export-content
+ *        docker compose exec app php bin/console app:export-content
  *
  * 3. Do config/local.neon dej údaje produkční DB a spusť migrace (poběží i základní schéma):
  *
  *        rm -rf temp/cache/nette.configurator/
- *        php bin/console migrations:migrate --no-interaction
+ *        docker compose exec -e KOBRA_DOCKER=0 app php bin/console migrations:migrate --no-interaction
+ *
+ *    KOBRA_DOCKER=0 vypne config/docker.neon, jinak by migrace šly do lokálního kontejneru db.
  *
  *    Ve výpisu nesmí být „skipped“ — to znamená, že se obsah nevložil. Pak local.neon vrať zpět a cache
- *    smaž znovu. Bez přístupu k DB zvenčí viz DEPLOYMENT.md, §5.5.
+ *    smaž znovu. Bez přístupu k DB zvenčí viz DEPLOYMENT.md, §3.5.
  *
  *    POZOR NA POŘADÍ: obrázky nahrávej až po migraci a do administrace se před ní nepřihlašuj. Při
  *    návštěvě administrace běží denní úklid, který smaže soubory starší než 24 hodin, na které nic

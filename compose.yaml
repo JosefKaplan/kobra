@@ -1,0 +1,40 @@
+# Local development only: the hosting runs PHP and MariaDB itself. See readme.md → Lokální spuštění.
+#   docker compose up -d                          → http://localhost:8000
+#   docker compose exec app php bin/console …     PHP, Composer and the console run in the container
+name: kobra
+
+services:
+  app:
+    build: docker/php
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/php/dev.ini:/usr/local/etc/php/conf.d/zz-kobra-dev.ini:ro
+    environment:
+      # Read by App\Bootstrap: debug mode for web requests, which reach Apache from the Docker network
+      # rather than 127.0.0.1, and config/docker.neon (the database below)
+      KOBRA_DOCKER: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: kobra
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      # for database tools on the Mac (PhpStorm…); off the ports other local databases tend to use
+      - "127.0.0.1:33062:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:
