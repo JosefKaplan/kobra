@@ -39,19 +39,17 @@ class FormFactory
         return $form;
     }
 
-    public function createUserForm(User $user): Form
+    /** @param bool $isNew a new account needs a password; editing one keeps the old password when the field is empty */
+    public function createUserForm(User $user, bool $isNew): Form
     {
         $form = new Form;
         $form->addProtection(FormHelper::ERR_CSRF);
 
         $this->addPersonalFields($form);
-        $this->addPasswordField($form);
+        $this->addPasswordField($form, required: $isNew);
 
         if ($user->isInRole('admin')) {
-            $form->addSelect('role', FormHelper::LABEL_ROLE, [
-                'user' => 'Uživatel',
-                'admin' => 'Administrátor'
-            ]);
+            $form->addSelect('role', FormHelper::LABEL_ROLE, \App\Entity\User::ROLES);
             $form->addCheckbox('isActive', FormHelper::LABEL_IS_ACTIVE);
         }
 
@@ -81,10 +79,16 @@ class FormFactory
             ->addRule($form::PATTERN, FormHelper::MSG_PHONE_PATTERN, FormHelper::VAL_PHONE_PATTERN);
     }
 
-    private function addPasswordField(Form $form): void
+    private function addPasswordField(Form $form, bool $required = true): void
     {
-        $form->addPassword('password', FormHelper::LABEL_PASSWORD_SECURE)
-            ->setRequired(FormHelper::REQUIRED_PASSWORD_SECURE)
+        $password = $form->addPassword('password', FormHelper::LABEL_PASSWORD_SECURE)
+            // a browser must not fill in the saved login password here
+            ->setHtmlAttribute('autocomplete', 'new-password');
+        // the rules apply to a filled-in password only: an empty one on a profile edit means "keep the old one"
+        $whenFilled = $required
+            ? $password->setRequired(FormHelper::REQUIRED_PASSWORD_SECURE)
+            : $password->addCondition($form::Filled);
+        $whenFilled
             ->addRule($form::MIN_LENGTH, FormHelper::MSG_REG_PASSWORD_MIN_LENGTH, FormHelper::VAL_REG_PASSWORD_MIN_LENGTH)
             ->addRule($form::PATTERN, FormHelper::MSG_REG_PASSWORD_PATTERN, FormHelper::VAL_REG_PASSWORD_PATTERN);
     }

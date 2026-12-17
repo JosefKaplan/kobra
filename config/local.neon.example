@@ -23,6 +23,15 @@ parameters:
 		# note modern MySQL reports versions like '9.6.0', not just '8.0'):
 		#serverVersion: '8.0'
 
+	# The root admin — on the server the only account there is at first (migrations create none).
+	# Password checked only against this hash; not editable in the admin. Make the hash with
+	#   docker compose exec app php bin/console app:hash-password
+	# (asks for the password without echo — that's why there's no -T). Keep the single quotes.
+	#rootAdmin:
+	#	username: jmeno-admina
+	#	email: admin@example.com
+	#	passwordHash: '$2y$12$...'
+
 
 # The legacy Nette Database DSN in common.neon stays 'mysql:...' for MariaDB too —
 # MariaDB speaks the MySQL wire protocol and uses the pdo_mysql driver.

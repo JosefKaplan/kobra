@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use LogicException;
 
@@ -11,6 +12,9 @@ use LogicException;
 #[ORM\Table(name: 'users')]
 class User
 {
+    /** Role ⇒ label, for the forms, the users grid filter and the approval of a registration. */
+    public const array ROLES = ['user' => 'Uživatel', 'admin' => 'Administrátor'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -39,6 +43,14 @@ class User
 
     #[ORM\Column(name: 'is_active', type: 'boolean', options: ['default' => true])]
     private bool $isActive = true;
+
+    /** Null = a registration request nobody has approved yet: such an account can't log in. */
+    #[ORM\Column(name: 'approved_date', type: 'datetime_immutable', nullable: true)]
+    private ?DateTimeImmutable $approvedDate = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'approved_by', nullable: true, onDelete: 'SET NULL')]
+    private ?User $approvedBy = null;
 
     public function getId(): int
     {
@@ -130,6 +142,19 @@ class User
     public function setIsActive(bool $isActive): self
     {
         $this->isActive = $isActive;
+        return $this;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->approvedDate !== null;
+    }
+
+    /** @param User|null $approvedBy null for the root admin, whom the config approves */
+    public function approve(?User $approvedBy): self
+    {
+        $this->approvedDate = new DateTimeImmutable();
+        $this->approvedBy = $approvedBy;
         return $this;
     }
 }

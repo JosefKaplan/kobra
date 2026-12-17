@@ -48,7 +48,8 @@ class ImageUploader
         }
 
         $extension = Image::typeToExtension($type);
-        $baseName = Strings::truncate(pathinfo($file->getSanitizedName(), PATHINFO_FILENAME), self::MAX_BASENAME_LENGTH, '');
+        // no dots left in the name: a server that runs any file with ".php." in it (AddHandler) can't be tricked
+        $baseName = Strings::truncate(Strings::webalize(pathinfo($file->getUntrustedName(), PATHINFO_FILENAME), lower: false), self::MAX_BASENAME_LENGTH, '');
         $filename = ($baseName !== '' ? $baseName : 'obrazek') . '-' . Random::generate(8, '0-9a-f') . '.' . $extension;
         $relativePath = date('Y/m') . '/' . $filename;
 

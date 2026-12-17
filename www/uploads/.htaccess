@@ -1,9 +1,10 @@
-# Defense in depth: this directory only ever holds uploaded images (validated by
-# App\Helpers\ImageUploader against real image signatures, never by file extension),
-# but in case anything ever slips through, make sure it can't be executed as a script.
+# Only images are served from here (an allowlist, so a file with any other name can't be reached,
+# whatever a hosting's handler configuration would do with it). ImageUploader validates the real image
+# type and names files <name>-<hex>.<jpg|jpeg|png|gif|webp>; older uploads may have .jpeg.
+Require all denied
+<FilesMatch "\.(jpe?g|png|gif|webp)$">
+	Require all granted
+</FilesMatch>
 <IfModule mod_php.c>
 	php_flag engine off
 </IfModule>
-<FilesMatch "\.ph(p[3457]?|t|tml)$">
-	Require all denied
-</FilesMatch>

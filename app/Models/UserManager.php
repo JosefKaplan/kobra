@@ -4,34 +4,129 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Security\RootAdmin;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Nette\Security\Passwords;
 
 class UserManager
 {
+	/** The root admin row's password column: password_verify() never matches it, the real hash stays in the config. */
+	private const string NO_PASSWORD = '!';
+
 	public function __construct(
 		private readonly EntityManagerInterface $em,
 		private readonly Passwords $passwords,
+		private readonly RootAdmin $rootAdmin,
 	) {
 	}
 
-	public function add(string $username, string $firstName, string $lastName, string $email, string $phone, string $password): User
+	/** A registration request: it can't log in until an admin approves it (approve()). */
+	public function register(string $username, string $firstName, string $lastName, string $email, string $phone, string $password): User
 	{
-		$user = new User();
-		$user->setUsername($username);
-		$user->setFirstName($firstName);
-		$user->setLastName($lastName);
-		$user->setEmail($email);
-		$user->setPhone($phone);
-		$user->setPassword($this->passwords->hash($password));
-		$user->setRole('user');
-		$user->setIsActive(true);
-
+		$user = $this->newUser($username, $firstName, $lastName, $email, $phone, $password);
 		$this->em->persist($user);
 		$this->em->flush();
 
 		return $user;
+	}
+
+	/** An account an admin adds directly is approved by that admin. */
+	public function create(string $username, string $firstName, string $lastName, string $email, string $phone, string $password, string $role, bool $isActive, ?User $createdBy): User
+	{
+		$user = $this->newUser($username, $firstName, $lastName, $email, $phone, $password)
+			->setRole($role)
+			->setIsActive($isActive)
+			->approve($createdBy);
+		$this->em->persist($user);
+		$this->em->flush();
+
+		return $user;
+	}
+
+	public function approve(User $user, string $role, ?User $approvedBy): void
+	{
+		$user->setRole($role)->approve($approvedBy);
+		$this->em->flush();
+	}
+
+	/** @return list<User> registration requests, oldest first */
+	public function findPending(): array
+	{
+		return $this->em->getRepository(User::class)->findBy(['approvedDate' => null], ['id' => 'ASC']);
+	}
+
+	public function countPending(): int
+	{
+		return $this->em->getRepository(User::class)->count(['approvedDate' => null]);
+	}
+
+	/**
+	 * The root admin's own users row, created on their first login and put back on every one: an active, approved admin
+	 * whose password column matches nothing (a renamed or rotated root admin leaves no usable old password behind).
+	 * The row exists because the audit columns (created_by…) refer to users. Null when another account has the
+	 * root admin's e-mail: flushing would hit the unique key.
+	 */
+	public function syncRootAdmin(): ?User
+	{
+		$user = $this->findByUsername($this->rootAdmin->username)
+			?? (new User())->setFirstName('Hlavní')->setLastName('administrátor')->setPhone('');
+		$sameEmail = $this->em->getRepository(User::class)->findOneBy(['email' => $this->rootAdmin->email]);
+		if ($sameEmail !== null && $sameEmail !== $user) {
+			return null;
+		}
+
+		$user->setUsername($this->rootAdmin->username)
+			->setEmail($this->rootAdmin->email)
+			->setPassword(self::NO_PASSWORD)
+			->setRole('admin')
+			->setIsActive(true);
+		if (!$user->isApproved()) {
+			$user->approve(null);
+		}
+		$this->em->persist($user);
+		$this->em->flush();
+
+		return $user;
+	}
+
+	/**
+	 * The root admin's username and e-mail belong to nobody else, even before their first login creates the row:
+	 * syncRootAdmin() takes over the row with that username, so a user renamed to it would become the root admin.
+	 */
+	public function isTakenByRootAdmin(string $username, string $email): bool
+	{
+		return $this->namesRootAdmin($username)
+			|| ($this->rootAdmin->email !== '' && $this->isSameForDatabase($email, $this->rootAdmin->email));
+	}
+
+	/** Also "ADMIN", "ádmin" or "ａdmin" for "admin": the database finds the same row for any of them. */
+	public function namesRootAdmin(string $username): bool
+	{
+		return $this->rootAdmin->username !== '' && $this->isSameForDatabase($username, $this->rootAdmin->username);
+	}
+
+	/** The row syncRootAdmin() keeps: its username is the config's, so no database round trip (the grid asks per row). */
+	public function isRootAdmin(User $user): bool
+	{
+		return $this->rootAdmin->isUsername($user->getUsername());
+	}
+
+	/** Compared the way the unique keys and findBy() compare (utf8mb4_unicode_ci: no case, no accents, no trailing spaces). */
+	private function isSameForDatabase(string $a, string $b): bool
+	{
+		return (bool) $this->em->getConnection()->fetchOne('SELECT ? = ? COLLATE utf8mb4_unicode_ci', [$a, $b]);
+	}
+
+	private function newUser(string $username, string $firstName, string $lastName, string $email, string $phone, string $password): User
+	{
+		return (new User())
+			->setUsername($username)
+			->setFirstName($firstName)
+			->setLastName($lastName)
+			->setEmail($email)
+			->setPhone($phone)
+			->setPassword($this->passwords->hash($password));
 	}
 
 	public function findByUsername(string $username): ?User
@@ -39,8 +134,13 @@ class UserManager
 		return $this->em->getRepository(User::class)->findOneBy(['username' => $username]);
 	}
 
+	/** Also true for the root admin's username or e-mail, before their first login creates the row. */
 	public function isDuplicate(string $username, string $email): bool
 	{
+		if ($this->isTakenByRootAdmin($username, $email)) {
+			return true;
+		}
+
 		$qb = $this->em->createQueryBuilder();
 		$qb->select('COUNT(u.id)')
 			->from(User::class, 'u')

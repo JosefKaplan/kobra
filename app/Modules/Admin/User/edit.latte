@@ -3,7 +3,7 @@
 {block title}Upravit profil{/block}
 
 {block content}
-<div class="mb-4">
+<div class="mb-4" n:if="$user->isInRole('admin')">
 	<a n:href="default" class="btn btn-outline-secondary btn-sm">
 		<i class="bi bi-arrow-left me-1"></i>Zpět na seznam
 	</a>
@@ -49,7 +49,7 @@
 			<div class="mb-3">
 				{label password class => "form-label fw-semibold" /}
 				{input password class => "form-control"}
-				<div class="form-text text-muted small">Vyplňte pouze pokud chcete změnit současné heslo.</div>
+				<div class="form-text text-muted small">Prázdné = heslo zůstane stejné. Nové heslo: alespoň 8 znaků a 1 číslice.</div>
 			</div>
 
 			<div class="row" n:ifset="$form['role']">

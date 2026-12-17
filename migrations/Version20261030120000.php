@@ -12,7 +12,8 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * Migrace vloží do prázdné databáze obsah z migrations/data/content-snapshot.json. Samotné obrázky
  * v ní nejsou, ty se nahrávají přes FTP (www/uploads/ není v gitu). Do databáze, kde už nějaký obsah
- * je (třeba lokální), nic nevloží: přeskočí se a ohlásí to. Uživatele nepřenáší, zůstává výchozí admin.
+ * je (třeba lokální), nic nevloží: přeskočí se a ohlásí to. Uživatele nepřenáší: přihlásí se hlavní admin
+ * z parameters.rootAdmin v config/local.neon na serveru (DEPLOYMENT.md, §3.2).
  *
  * Postup:
  *
@@ -47,7 +48,7 @@ use Doctrine\Migrations\AbstractMigration;
  *        a jejich 2026/ a 2026/09/ na 775 (777, pokud PHP běží pod jiným uživatelem než FTP), soubory
  *        na 664 (666).
  *
- * 5. Na serveru smaž temp/cache/, přihlas se (admin / Admin123), hned změň heslo a v Administrace →
+ * 5. Na serveru smaž temp/cache/, přihlas se jako hlavní admin a v Administrace →
  *    Obrázky zkontroluj, že „Chybí soubor“ je 0. Nakonec projdi web bez přihlášení.
  */
 final class Version20261030120000 extends AbstractMigration

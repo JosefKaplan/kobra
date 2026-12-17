@@ -15,6 +15,14 @@ parameters:
 		# Override in config/local.neon per environment.
 		serverVersion: '10.11.11-MariaDB'
 
+	# The root admin (App\Core\Security\RootAdmin): always an active admin, password checked only against this hash,
+	# not editable in the admin. Set it in config/local.neon on the server; the hash comes from
+	# `php bin/console app:hash-password`. Without a username there is none — and on an empty database nobody can log in.
+	rootAdmin:
+		username: ''
+		email: ''
+		passwordHash: ''
+
 
 application:
 	mapping:
@@ -29,6 +37,14 @@ database:
 	password: %database.password%
 	options:
 		lazy: true
+
+
+http:
+	headers:
+		X-Powered-By: null   # Nette's default advertises the framework
+		X-Content-Type-Options: nosniff
+		Referrer-Policy: strict-origin-when-cross-origin
+	# HSTS (Strict-Transport-Security) belongs in the server's config/local.neon, once HTTPS works there
 
 
 session:

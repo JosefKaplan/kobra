@@ -1,3 +1,4 @@
+{varType int $pendingRegistrations}
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -22,7 +23,7 @@
 			<span class="text-light small">
 				<i class="bi bi-person-circle me-1"></i>{$identity->getData()['username'] ?? 'Uživatel'}
 			</span>
-			<a class="btn btn-outline-light btn-sm" href="{link :Front:Auth:logout}">
+			<a class="btn btn-outline-light btn-sm" href="{link logout!}">
 				<i class="bi bi-box-arrow-right me-1"></i>Odhlásit
 			</a>
 		</div>
@@ -32,9 +33,15 @@
 		<nav id="sidebar">
 			<div class="nav-section">Obsah</div>
 			<ul class="nav flex-column">
-				<li class="nav-item">
+				<li class="nav-item" n:if="$user->isInRole('admin')">
 					<a class="nav-link {if $presenter->isLinkCurrent('User:*')}active{/if}" n:href="User:default">
 						<i class="bi bi-people"></i> Uživatelé
+						<span n:if="$pendingRegistrations" class="badge rounded-pill bg-warning text-dark ms-1" title="Žádosti o registraci">{$pendingRegistrations}</span>
+					</a>
+				</li>
+				<li class="nav-item" n:if="!$user->isInRole('admin')">
+					<a class="nav-link {if $presenter->isLinkCurrent('User:*')}active{/if}" n:href="User:edit $user->getId()">
+						<i class="bi bi-person"></i> Můj profil
 					</a>
 				</li>
 				<li class="nav-item" n:if="$user->isInRole('admin')">

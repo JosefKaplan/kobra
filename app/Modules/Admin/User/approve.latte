@@ -1,0 +1,55 @@
+{layout '../@layout.latte'}
+{varType App\Entity\User $candidate}
+
+{block title}Žádost o registraci{/block}
+
+{block content}
+<div class="mb-4">
+	<a n:href="default" class="btn btn-outline-secondary btn-sm">
+		<i class="bi bi-arrow-left me-1"></i>Zpět na seznam
+	</a>
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 mx-auto" style="max-width: 600px;">
+	<div class="card-body p-4">
+		<h1 class="h4 text-center mb-4 fw-bold">
+			<i class="bi bi-person-check me-2 text-primary"></i>Žádost o registraci
+		</h1>
+
+		<p class="text-muted small">Schválený účet se může přihlásit do administrace. Schvalte jen lidi, které znáte.</p>
+
+		<dl class="row mb-4">
+			<dt class="col-sm-4">Jméno</dt>
+			<dd class="col-sm-8">{$candidate->getFirstName()} {$candidate->getLastName()}</dd>
+			<dt class="col-sm-4">Uživatelské jméno</dt>
+			<dd class="col-sm-8">{$candidate->getUsername()}</dd>
+			<dt class="col-sm-4">E-mail</dt>
+			<dd class="col-sm-8">{$candidate->getEmail()}</dd>
+			<dt class="col-sm-4">Telefon</dt>
+			<dd class="col-sm-8">{$candidate->getPhone()}</dd>
+		</dl>
+
+		{form approveForm}
+			<div class="alert alert-danger" n:if="$form->hasErrors()">
+				<div n:foreach="$form->getErrors() as $error">{$error}</div>
+			</div>
+
+			<div class="mb-3">
+				{label role class => "form-label fw-semibold" /}
+				{input role class => "form-select"}
+			</div>
+
+			<div class="d-grid">
+				{input submit class => "btn btn-primary btn-lg rounded-3"}
+			</div>
+		{/form}
+
+		{* a POST, so a prefetched or previewed link can't delete the request *}
+		<form method="post" action="{link reject!}" class="d-grid mt-2">
+			<button type="submit" class="btn btn-outline-danger">
+				<i class="bi bi-x-circle me-1"></i>Zamítnout a smazat
+			</button>
+		</form>
+	</div>
+</div>
+{/block}

@@ -35,7 +35,8 @@ npm run build                                 # sestaví CSS/JS do www/assets/ (
 ```
 
 Aplikace běží na **http://localhost:8000**. Apache v kontejneru čte `www/.htaccess` stejně jako hosting. Migrace založí
-tabulky, výchozího admina (`admin` / `Admin123`) a obsah webu. Obrázky obsahu v gitu nejsou, do `www/uploads/` je
+tabulky a obsah webu. Přihlásíš se jako `admin` / `Admin123`: to je hlavní admin z `config/docker.neon`, který platí
+jen v Dockeru (na serveru je jiný, viz DEPLOYMENT.md §3.2). Obrázky obsahu v gitu nejsou, do `www/uploads/` je
 potřeba je nakopírovat zvlášť.
 
 ### 2. Každodenní práce
@@ -66,7 +67,9 @@ Jde to i s PHP 8.5 a MariaDB přímo na stroji. Databázi nastav v `config/local
 `config/local.neon.example`) a vytvoř ji (`CREATE DATABASE kobra CHARACTER SET utf8mb4 COLLATE
 utf8mb4_unicode_ci`). PHP musí mít zapnutý `output_buffering` a `upload_max_filesize` i
 `post_max_size` aspoň 8 MB (viz `docker/php/dev.ini`). Pak `php bin/console migrations:migrate
---no-interaction` a `php -S localhost:8000 -t www`.
+--no-interaction` a `php -S localhost:8000 -t www`. Bez Dockeru běží aplikace v produkčním režimu (chyby jen do `log/`, žádná
+Tracy) a nemá žádný účet: hlavního admina si nastav v `config/local.neon` (`parameters.rootAdmin`, viz
+`config/local.neon.example`).
 
 ---
 
@@ -211,11 +214,16 @@ php bin/console list
 
 ## Výchozí uživatelské účty
 
-Po spuštění migrací jsou k dispozici:
+Migrace žádný účet nezakládají. Jediný účet, který existuje vždy, je **hlavní admin** z configu
+(`parameters.rootAdmin`): heslo se ověřuje jen proti hashi v configu a v administraci ho nejde měnit ani smazat.
 
-| Uživatel | Heslo      | Role  |
-|----------|------------|-------|
-| `admin`  | `Admin123` | admin |
+| Kde              | Uživatel | Heslo                                  |
+|------------------|----------|----------------------------------------|
+| lokální Docker   | `admin`  | `Admin123` (z `config/docker.neon`)    |
+| server           | z `config/local.neon` na serveru | hash z `php bin/console app:hash-password` |
+
+Ostatní se registrují na `/auth/register`. Registrace je jen žádost: přihlásit se jde, až ji admin schválí
+(Administrace → Uživatelé) a vybere roli.
 
 ---
 

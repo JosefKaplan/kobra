@@ -12,7 +12,7 @@ final class Version20260904120000 extends AbstractMigration
     public function getDescription(): string
     {
         return 'Kobra baseline (MariaDB): users, login_logs, pages, page_components, '
-            . 'settings, layout_blocks, menus, layout_block_menus, uploads + default admin account';
+            . 'settings, layout_blocks, menus, layout_block_menus, uploads (no account: the root admin comes from config)';
     }
 
     public function up(Schema $schema): void
@@ -28,11 +28,15 @@ final class Version20260904120000 extends AbstractMigration
                 password VARCHAR(255) NOT NULL,
                 role VARCHAR(10) DEFAULT 'user' NOT NULL,
                 is_active TINYINT(1) DEFAULT 1 NOT NULL,
+                approved_date DATETIME DEFAULT NULL,
+                approved_by INT DEFAULT NULL,
                 UNIQUE INDEX UNIQ_1483A5E9F85E0677 (username),
                 UNIQUE INDEX UNIQ_1483A5E9E7927C74 (email),
+                INDEX IDX_1483A5E94EA3CB3D (approved_by),
                 PRIMARY KEY (id)
             ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB
             SQL);
+        $this->addSql('ALTER TABLE users ADD CONSTRAINT FK_1483A5E94EA3CB3D FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE SET NULL');
 
         $this->addSql(<<<'SQL'
             CREATE TABLE login_logs (
@@ -174,11 +178,6 @@ final class Version20260904120000 extends AbstractMigration
             SQL);
         $this->addSql('ALTER TABLE uploads ADD CONSTRAINT FK_96117F18DE12AB56 FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL');
         $this->addSql('ALTER TABLE uploads ADD CONSTRAINT FK_96117F18D6A509BC FOREIGN KEY (edited_by) REFERENCES users (id) ON DELETE SET NULL');
-
-        $this->addSql(<<<'SQL'
-            INSERT INTO users (username, first_name, last_name, email, phone, password, role, is_active) VALUES
-            ('admin', 'Hlavní', 'Administrátor', 'admin@example.com', '+420123456789', '$2y$10$TDs.8sre4gMLG/6rGBPDJus6Wy.huo0TWUUaEGxdDLktprZOeF9hu', 'admin', 1)
-            SQL);
     }
 
     public function down(Schema $schema): void

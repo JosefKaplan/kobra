@@ -12,7 +12,7 @@ Průvodce nasazením aplikace Kobra (Nette 3, PHP 8.5, MariaDB 10.6+) na produk�
 | MariaDB 10.6+ | databáze `kobra` (název lze změnit v configu); doporučeno 10.11 LTS | používá `pdo_mysql` a `mysql:` DSN – MariaDB mluví MySQL protokolem. Nastav `parameters.database.serverVersion` na reálnou verzi (`SELECT VERSION()`), např. `10.11.11-MariaDB` – suffix `-MariaDB` přepne Doctrine na MariaDBPlatform. MySQL 8 funguje taky (`serverVersion: '8.0'`). |
 | Apache + mod_rewrite | `www/.htaccess` už je připravený (front controller pattern) | nginx jde taky, ale vyžaduje vlastní konfiguraci |
 | Document root → `www/` | **jediný záludný bod na sdíleném hostingu** — viz krok 3.4 | kód aplikace (`app/`, `config/`, `vendor/`…) nesmí být veřejně dostupný |
-| Zapisovatelné `temp/`, `log/`, `www/uploads/` a `www/thumbs/` | DI kontejner, cache Latte, Tracy logy, sessions, nahrané obrázky a jejich náhledy | `chmod 777` (sdílený hosting) nebo `www-data` vlastník (VPS). `temp/sessions/` i `www/uploads/` jsou v repu jen jako `.gitkeep` – Nette/git je samy nezaloží; bez zápisu do `temp/sessions/` shodí "Failed to read session data", bez zápisu do `www/uploads/` selže každý upload |
+| Zapisovatelné `temp/`, `log/`, `www/uploads/` a `www/thumbs/` | DI kontejner, cache Latte, Tracy logy, sessions, nahrané obrázky a jejich náhledy | 775 a PHP běžící pod FTP uživatelem (sdílený hosting) nebo `www-data` vlastník (VPS); `temp/` nikdy 777 — leží v něm zkompilované PHP, které se spouští. `temp/sessions/` i `www/uploads/` jsou v repu jen jako `.gitkeep` – Nette/git je samy nezaloží; bez zápisu do `temp/sessions/` shodí "Failed to read session data", bez zápisu do `www/uploads/` selže každý upload |
 | Composer **lokálně** | `vendor/` (~44 MB) se buildí na tvém stroji a nahrává se | na serveru Composer potřeba není |
 | Node.js **lokálně** | `npm run build` → `www/assets/` se nahrává hotové | na serveru Node potřeba není — Vite je jen build tool |
 | CLI přístup k DB | migrace: `php bin/console migrations:migrate` | jde spustit i lokálně proti vzdálené DB (viz 3.5) — SSH není nutné |
@@ -64,20 +64,41 @@ parameters:
 		user: db_user
 		password: '***'
 		serverVersion: '10.11.11-MariaDB'   # reálná verze – v administraci hostingu nebo SELECT VERSION()
+
+	# hlavní administrátor: jediný účet, který na prázdné produkci existuje
+	rootAdmin:
+		username: jmeno-admina          # ne „admin“ – výchozí jméno se zkouší první
+		email: admin@domena.cz
+		passwordHash: '$2y$12$…'        # z příkazu níže, v jednoduchých uvozovkách
 ```
+
+Hash hesla hlavního admina vytvoř lokálně (heslo aspoň 12 znaků; příkaz se ptá bez zobrazení, takže
+se neuloží ani do historie terminálu — proto bez `-T`):
+
+```bash
+docker compose exec app php bin/console app:hash-password
+```
+
+Migrace žádný účet nezakládají. Hlavní admin se přihlašuje heslem, jehož hash je v `local.neon`
+na serveru; v administraci ho nejde smazat, deaktivovat ani mu změnit heslo nebo roli. Při ztrátě hesla
+vytvoř nový hash a přepiš ho v `local.neon` přes FTP, pak smaž `temp/cache/` a `temp/sessions/` (kdo byl
+přihlášený starým heslem, zůstal by přihlášený). `username` nesmí být jméno existujícího účtu — ten by se
+hlavním adminem stal. Další lidé se registrují
+na `/auth/register` a účet jim schválí admin (Administrace → Uživatelé).
 
 Klíč je `name` (ne `dbname`). `serverVersion` musí sedět s reálnou verzí serveru, jinak
 Doctrine zvolí špatnou platformu a migrace/`orm:validate-schema` se rozejdou se schématem.
 
 Tento soubor je v `.gitignore` — na server ho nahraješ ručně přes SFTP, do gitu nikdy nepatří.
 
-Debug mód řešit nemusíš: `Bootstrap` nevolá `setDebugMode()`, takže Nette ho automaticky zapíná jen pro localhost — na serveru poběží produkční režim (chyby jdou do `log/`, ne na obrazovku). Pro vzdálené debugování je v `Bootstrap.php` připravený zakomentovaný řádek `setDebugMode('secret@IP')`.
+Debug mód řešit nemusíš: `Bootstrap` ho zapíná jen v lokálním Dockeru (`KOBRA_DOCKER=1`), na serveru je vždy produkční režim (chyby jdou do `log/`, ne na obrazovku), i když hosting posílá požadavky přes proxy z 127.0.0.1.
 
 ### 3.3 Upload přes SFTP
 
 Nahraj na server (přihlašovací údaje SFTP dá administrace hostingu):
 
 ```
+.htaccess       ← z kořene projektu (Require all denied): pojistka pro variantu ii v 3.4
 app/            ← celé
 bin/            ← celé
 config/         ← včetně ručně nahraného local.neon
@@ -88,11 +109,11 @@ temp/           ← stačí prázdný adresář
 log/            ← stačí prázdný adresář
 ```
 
-**Nenahrávej:** `node_modules/`, `.git/`, `.idea/`, `phpstan.neon`, `package*.json`, `vite.config.ts`, `assets/` (zdrojáky Sass/JS — na serveru jsou k ničemu), `compose.yaml` a `docker/` (Docker je jen pro lokální vývoj; `config/docker.neon` může na server jít, bez proměnné `KOBRA_DOCKER` se nenačte).
+**Nenahrávej:** `node_modules/`, `.git/`, `.idea/`, `phpstan.neon`, `package*.json`, `vite.config.ts`, `assets/` (zdrojáky Sass/JS — na serveru jsou k ničemu), `compose.yaml`, `docker/` a `config/docker.neon` (Docker je jen pro lokální vývoj; `docker.neon` má veřejně známé heslo lokálního admina a root/root k DB — bez proměnné `KOBRA_DOCKER` se sice nenačte, ale na serveru nemá co dělat).
 
 **Obrázky** (`www/uploads/2026/…` a `www/thumbs/2026/…`) zatím nech být, přijdou na řadu až po migraci — viz 3.5.
 
-Nastav zapisovatelnost `temp/` a `log/` (přes SFTP klienta: práva 775, případně 777 pokud PHP běží pod jiným uživatelem).
+Nastav zapisovatelnost `temp/` a `log/` (přes SFTP klienta: práva 775). Pokud PHP běží pod jiným uživatelem než FTP a bez 777 to nejde, řeš to s hostingem — 777 na `temp/` by komukoli na serveru dovolilo podstrčit PHP kód, který aplikace spustí.
 
 ### 3.4 Document root → `www/`
 
@@ -103,14 +124,16 @@ Nette vyžaduje, aby veřejný byl **jen** adresář `www/`:
 **Varianta ii — docroot je fixní:** nahraj projekt do podadresáře (např. `kobra/`) a do kořene docrootu dej tento `.htaccess`:
 
 ```apache
-<IfModule mod_rewrite.c>
-	RewriteEngine On
-	RewriteRule ^$ kobra/www/ [L]
-	RewriteRule (.*) kobra/www/$1 [L]
-</IfModule>
+RewriteEngine On
+RewriteRule ^$ kobra/www/ [L]
+RewriteRule (.*) kobra/www/$1 [L]
 ```
 
-`www/.htaccess` už blokuje přístup ke skrytým souborům; přesměrování zajistí, že se `app/`, `config/` atd. nikdy neservírují. Ověř po nasazení: `https://domena.cz/../config/common.neon` musí vrátit 403/404.
+Záměrně bez `<IfModule mod_rewrite.c>`: bez mod_rewrite má web spadnout (500), ne servírovat
+`kobra/config/local.neon` jako text. `www/.htaccess` už blokuje přístup ke skrytým souborům; přesměrování
+a `.htaccess` v kořeni projektu zajistí, že se `app/`, `config/` atd. nikdy neservírují. Ověř po nasazení,
+že `https://domena.cz/kobra/config/local.neon`, `/kobra/log/` a `/kobra/temp/` vrátí 403/404
+(`/../config/…` netestuj, prohlížeč i curl `..` z adresy odstraní dřív, než ji pošlou).
 
 ### 3.5 Databáze a migrace
 
@@ -126,7 +149,7 @@ docker compose exec -e KOBRA_DOCKER=0 app php bin/console migrations:migrate --n
 `KOBRA_DOCKER=0` vypne `config/docker.neon`. Bez toho má přednost před `local.neon` a migrace by
 šly do lokálního kontejneru `db`, ne na produkci.
 
-Migrace zároveň naseeduje výchozí účet `admin`/`Admin123` a do prázdné databáze vloží obsah webu.
+Migrace do prázdné databáze vloží obsah webu. Účet nezakládají žádný: přihlásíš se jako hlavní admin z `local.neon` na serveru (3.2).
 
 **Obsah a obrázky.** `Version20261030120000` přenáší lokální obsah (stránky, navigace, patičky, menu,
 evidenci obrázků) z `migrations/data/content-snapshot.json`; samotné obrázky se nahrávají přes FTP.
@@ -147,8 +170,9 @@ Pokud hosting vzdálený přístup k DB nemá: exportuj čerstvě zmigrovanou lo
 ### 3.6 Ověření a zabezpečení — hned po nasazení
 
 1. Otevři web — musí naběhnout homepage (fallback stránka, dokud v adminu nevybereš CMS homepage).
-2. Přihlas se na `/auth/login` a **okamžitě změň heslo výchozího účtu** (`admin`/`Admin123` je veřejně známé z README/gitu).
-3. Aktivuj SSL a pak v `www/.htaccess` odkomentuj blok "Force usage of HTTPS".
+2. Aktivuj SSL a pak v `www/.htaccess` odkomentuj blok "Force usage of HTTPS" — **před prvním přihlášením**, ať heslo nejde po síti nešifrovaně.
+3. Přihlas se na `/auth/login` jako hlavní admin. Pak v phpMyAdminu ověř `SELECT ip_address FROM login_logs ORDER BY id DESC LIMIT 1`: musí to být tvoje veřejná IP. Když je tam IP proxy hostingu (třeba `127.0.0.1` nebo `10.…`), nastav v `local.neon` na serveru `http: proxy: <ta IP>` — jinak blokace po 10 neúspěšných pokusech zablokuje přihlášení všem najednou a session cookie může přijít o příznak `Secure`.
+   Až HTTPS běží, přidej do `local.neon` na serveru i HSTS: `http: headers: Strict-Transport-Security: 'max-age=31536000'`.
 4. Zkontroluj, že chyby nechodí na obrazovku (zkus neexistující URL — má přijít hezká 404, ne Tracy bluescreen). Případné chyby padají do `log/`.
 5. Projdi admin: vytvoř stránku, přidej komponenty, ověř že se ukládají (test zápisu do DB i `temp/`).
 
@@ -175,7 +199,7 @@ Zásady:
 
 - **hesla a DB údaje nikdy do gitu** — jen `config/local.neon` na serveru; kdyby produkčních parametrů přibývalo, zvaž `common.neon` číst z env proměnných
 - repo může být klidně privátní — na deployment to nemá vliv (nedeployuje se z GitHubu, ale z lokálního buildu)
-- výchozí hesla v README jsou OK jen dokud platí bod 3.6/2
+- `admin`/`Admin123` z README platí jen v lokálním Dockeru (`config/docker.neon`); na serveru je jen hlavní admin z `local.neon`
 
 ---
 

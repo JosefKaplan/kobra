@@ -26,6 +26,8 @@ class Bootstrap
 
 	public function bootWebApplication(): Nette\DI\Container
 	{
+		// PHP's own "X-Powered-By: PHP/8.x" (expose_php, a php.ini setting the hosting may not let us change)
+		header_remove('X-Powered-By');
 		$this->initializeEnvironment();
 		$this->setupContainer();
 		return $this->configurator->createContainer();
@@ -34,13 +36,10 @@ class Bootstrap
 
 	public function initializeEnvironment(): void
 	{
-		//$this->configurator->setDebugMode('secret@23.75.345.200'); // zapnout pro remote IP
-
-		// In Docker a request reaches Apache from the Docker network, never from 127.0.0.1, so Nette would
-		// always pick production mode. The console keeps its usual non-debug mode.
-		if (self::isLocalDocker() && PHP_SAPI !== 'cli') {
-			$this->configurator->setDebugMode(true);
-		}
+		// Debug mode (Tracy with source code, paths, SQL) only for web requests in the local Docker setup, never by
+		// Nette's detection: behind a proxy on the hosting every visitor could come from 127.0.0.1 and get it.
+		// The console stays in non-debug mode.
+		$this->configurator->setDebugMode(self::isLocalDocker() && PHP_SAPI !== 'cli');
 
 		$this->configurator->enableTracy($this->rootDir . '/log');
 	}

@@ -8,8 +8,8 @@ use App\Helpers\FormHelper;
 
 class AuthPresenter extends BasePresenter
 {
-	#[\Nette\Application\Attributes\Persistent]
-	public string $backlink = '';
+	/** Open registration requests at which the form stops taking new ones, so a bot can't flood the admins' list. */
+	private const int MAX_PENDING_REGISTRATIONS = 10;
 
 	#[\Nette\DI\Attributes\Inject]
 	public \App\Models\UserManager $userManager;
@@ -37,7 +37,6 @@ class AuthPresenter extends BasePresenter
 			$this->getUser()->login($data->userName, $data->password);
 
 			$this->flashMessage(FormHelper::FLASH_LOGIN_SUCCESS, 'success');
-			$this->restoreRequest($this->backlink);
 			$this->redirect(':Admin:User:default');
 
 		} catch (\Nette\Security\AuthenticationException $e) {
@@ -57,13 +56,18 @@ class AuthPresenter extends BasePresenter
 
 	public function onRegisterFormSuccess(Form $form, \stdClass $data): void
 	{
+		if ($this->userManager->countPending() >= self::MAX_PENDING_REGISTRATIONS) {
+			$form->addError(FormHelper::ERR_REGISTRATION_FULL);
+			return;
+		}
+
 		if ($this->userManager->isDuplicate($data->userName, $data->email)) {
 			$form->addError(FormHelper::ERR_DUPLICATE_USER);
 			return;
 		}
 
 		try {
-			$this->userManager->add(
+			$this->userManager->register(
 				$data->userName,
 				$data->firstName,
 				$data->lastName,
@@ -93,12 +97,5 @@ class AuthPresenter extends BasePresenter
 	public function actionRegister(): void
 	{
 		$this->checkNotAuthenticated();
-	}
-
-	public function actionLogout(): void
-	{
-		$this->getUser()->logout();
-		$this->flashMessage(FormHelper::FLASH_LOGOUT_SUCCESS, 'info');
-		$this->redirect('login');
 	}
 }

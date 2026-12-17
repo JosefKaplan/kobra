@@ -36,8 +36,9 @@ abstract class BasePresenter extends Presenter
 	{
 		parent::startup();
 
+		// the same 404 as any unknown URL, not a redirect to the login: nothing tells a visitor the admin exists
 		if (!$this->getUser()->isLoggedIn()) {
-			$this->redirect(':Front:Auth:login', ['backlink' => $this->storeRequest()]);
+			$this->error();
 		}
 
 		if ($this->adminOnly && !$this->getUser()->isInRole('admin')) {
@@ -47,6 +48,21 @@ abstract class BasePresenter extends Presenter
 
 		// no cron on the hosting — uploads never saved into content get cleared from here, once a day
 		$this->uploadCleaner->sweepDaily();
+	}
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		// the sidebar badge: nobody gets an e-mail about a registration, so admins see the count on every screen
+		$this->template->pendingRegistrations = $this->getUser()->isInRole('admin') ? $this->baseUserManager->countPending() : 0;
+	}
+
+	/** A signal, not a plain link: Nette runs it only for a same-origin request, so another site can't log an admin out. */
+	public function handleLogout(): void
+	{
+		$this->getUser()->logout(true);
+		$this->flashMessage(FormHelper::FLASH_LOGOUT_SUCCESS, 'info');
+		$this->redirect(':Front:Auth:login');
 	}
 
 	/** The acting admin as a Doctrine entity, for the audit columns (created_by/edited_by). */
@@ -61,6 +77,11 @@ abstract class BasePresenter extends Presenter
 	 */
 	public function handleUploadImage(): void
 	{
+		// only the content screens upload, and they are admin-only; a plain user (own profile only) mustn't fill the disk
+		if (!$this->getUser()->isInRole('admin')) {
+			$this->error(FormHelper::ERR_ACCESS_DENIED, IResponse::S403_Forbidden);
+		}
+
 		$file = $this->getHttpRequest()->getFile('image');
 		if (!$file instanceof FileUpload) {
 			// over post_max_size PHP drops $_FILES and $_POST entirely — say so instead of "no file sent"

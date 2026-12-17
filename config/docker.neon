@@ -10,3 +10,9 @@ parameters:
 		password: 'root'
 		# the mariadb:10.11 image; any 10.11.x selects the same Doctrine platform
 		serverVersion: '10.11.11-MariaDB'
+
+	# local development only (this file never reaches the server): admin / Admin123
+	rootAdmin:
+		username: admin
+		email: admin@example.com
+		passwordHash: '$2y$10$TDs.8sre4gMLG/6rGBPDJus6Wy.huo0TWUUaEGxdDLktprZOeF9hu'

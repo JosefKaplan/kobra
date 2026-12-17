@@ -49,21 +49,36 @@ class FormHelper
 	public const ERR_CSRF = 'Platnost formuláře vypršela, odešlete jej prosím znovu.';
 	public const ERR_DUPLICATE_USER = 'Uživatel se stejným jménem nebo e-mailem už existuje.';
 	public const ERR_REGISTRATION = 'Při registraci došlo k chybě. Omlouváme se.';
+	public const ERR_REGISTRATION_FULL = 'Registrace teď nepřijímá další žádosti. Zkuste to prosím později.';
 	public const ERR_ACCESS_DENIED = 'Přístup odepřen.';
 	public const ERR_USER_NOT_FOUND = 'Uživatel nebyl nalezen.';
 	public const MSG_NO_PERMISSION_EDIT = 'Nemáte oprávnění upravovat cizí profily.';
 	public const MSG_ONLY_ADMIN_ADD = 'Pouze administrátor může přidávat uživatele.';
+	public const MSG_ROOT_ADMIN_LOCKED = 'Hlavního administrátora nejde v administraci měnit: spravuje se v config/local.neon na serveru.';
+	public const MSG_NOT_PENDING = 'Tento účet už nečeká na schválení.';
+
+	# LOGIN
+	public const ERR_LOGIN_INVALID = 'Nesprávné uživatelské jméno nebo heslo.';
+	public const ERR_LOGIN_PENDING = 'Účet čeká na schválení administrátorem.';
+	public const ERR_LOGIN_INACTIVE = 'Tento účet není aktivní.';
+	public const ERR_ROOT_ADMIN_EMAIL_TAKEN = 'E-mail hlavního administrátora z config/local.neon má jiný účet. Změňte e-mail v configu, nebo ten účet smažte.';
+	public const ERR_LOGIN_LOCKED = 'Příliš mnoho neúspěšných pokusů o přihlášení. Zkuste to znovu za %d minut.';
 
 	# FLASH MESSAGES
 	public const FLASH_USER_UPDATED = 'Údaje byly úspěšně aktualizovány.';
 	public const FLASH_USER_CREATED = 'Uživatel byl úspěšně vytvořen.';
 	public const FLASH_LOGIN_SUCCESS = 'Úspěšné přihlášení.';
 	public const FLASH_LOGOUT_SUCCESS = 'Byli jste úspěšně odhlášeni.';
-	public const FLASH_REGISTRATION_SUCCESS = 'Registrace proběhla úspěšně! Nyní se můžete přihlásit.';
+	public const FLASH_REGISTRATION_SUCCESS = 'Žádost o registraci jsme přijali. Přihlásit se půjde, až ji schválí administrátor.';
+	public const FLASH_REGISTRATION_APPROVED = 'Registrace byla schválena, uživatel se teď může přihlásit.';
+	public const FLASH_REGISTRATION_REJECTED = 'Žádost o registraci byla zamítnuta a smazána.';
 	public const FLASH_USER_DELETED = 'Uživatel byl úspěšně smazán.';
 
 	# ADDITIONAL LABELS
 	public const LABEL_ROLE = 'Role';
 	public const LABEL_IS_ACTIVE = 'Účet je aktivní';
 	public const LABEL_SUBMIT_USER_SAVE = 'Uložit údaje';
+	public const LABEL_SUBMIT_APPROVE = 'Schválit';
+	public const LABEL_SUBMIT_REJECT = 'Zamítnout a smazat';
+	public const REQUIRED_ROLE = 'Vyberte roli, kterou účet dostane.';
 }
