@@ -1,5 +1,6 @@
 {varType App\Entity\Page $page}
 {varType ?App\Entity\LayoutBlock $navBlock}
+{varType ?array $businessJsonLd}
 
 <!DOCTYPE html>
 <html lang="cs">
@@ -7,6 +8,14 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>{ifset title}{include title|stripHtml} | {/ifset}Kobra</title>
+	{if isset($page) && $page->getDescription() !== ''}
+	<meta name="description" content="{$page->getDescription()}">
+	{/if}
+	{include '../_favicons.latte'}
+	{* the company's business card for search engines, from the "Kontaktní údaje" block (Latte JSON-encodes it here) *}
+	{ifset $businessJsonLd}
+	<script type="application/ld+json">{$businessJsonLd}</script>
+	{/ifset}
 	{asset 'front.js'}
 </head>
 <body>

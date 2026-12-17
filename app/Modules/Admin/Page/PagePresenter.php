@@ -189,6 +189,7 @@ class PagePresenter extends BasePresenter
 		$this['pageForm']->setDefaults([
 			'title'       => $page->getTitle(),
 			'link'        => $page->getLink(),
+			'description' => $page->getDescription(),
 			'isVisible'   => $page->isVisible(),
 			'navBlock'    => $page->getNavBlock()?->getId(),
 			'footerBlock' => $page->getFooterBlock()?->getId(),
@@ -230,6 +231,10 @@ class PagePresenter extends BasePresenter
 		$form->addProtection(FormHelper::ERR_CSRF);
 		$form->addText('title', 'Název stránky')->setRequired();
 		$form->addText('link', 'URL adresa (nechte prázdné pro automatické generování)');
+		$form->addTextArea('description', 'Popisek pro vyhledávače')
+			->setHtmlAttribute('rows', 2)
+			->setMaxLength(255)
+			->setOption('description', 'Text pod odkazem ve výsledcích vyhledávání, ideálně 120–160 znaků (delší Google zkrátí). Prázdné = vyhledávač si ho poskládá z obsahu stránky.');
 		$form->addCheckbox('isVisible', 'Viditelná')->setDefaultValue(true);
 		$form->addSelect('navBlock', 'Navigace', $this->layoutBlockManager->getSelectItems(LayoutBlock::TYPE_NAV))
 			->setPrompt('— žádná —');
@@ -269,6 +274,8 @@ class PagePresenter extends BasePresenter
 
 		$page->setTitle($data->title);
 		$page->setLink($link);
+		// one line in the search results, so line breaks from the textarea would only become stray spaces
+		$page->setDescription(Strings::trim(Strings::replace($data->description, '~\s+~', ' ')));
 		$page->setIsVisible($data->isVisible);
 		$page->setNavBlock($data->navBlock !== null ? $this->layoutBlockManager->getById($data->navBlock) : null);
 		$page->setFooterBlock($data->footerBlock !== null ? $this->layoutBlockManager->getById($data->footerBlock) : null);

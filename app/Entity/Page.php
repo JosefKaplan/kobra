@@ -28,6 +28,10 @@ class Page
     #[ORM\Column(type: 'string', length: 255, unique: true)]
     private string $link;
 
+    /** Snippet under the link in search results (`<meta name="description">`); empty = none, the search engine composes its own. */
+    #[ORM\Column(type: 'string', length: 255, options: ['default' => ''])]
+    private string $description = '';
+
     #[ORM\Column(name: 'is_visible', type: 'boolean', options: ['default' => true])]
     private bool $isVisible = true;
 
@@ -76,6 +80,17 @@ class Page
     public function setLink(string $link): self
     {
         $this->link = $link;
+        return $this;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(string $description): self
+    {
+        $this->description = $description;
         return $this;
     }
 

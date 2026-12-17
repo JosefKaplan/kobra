@@ -39,6 +39,31 @@ class PageManager
         return $this->em->getRepository(Page::class)->findBy(['isVisible' => true], ['title' => 'ASC']);
     }
 
+    /**
+     * Content of the first visible "Kontaktní údaje" block on a visible page: the company's details, entered once.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findPublicContactInfo(): ?array
+    {
+        $component = $this->em->createQueryBuilder()
+            ->select('c')
+            ->from(PageComponent::class, 'c')
+            ->join('c.page', 'p')
+            ->where('c.type = :type')
+            ->andWhere('c.isVisible = true')
+            ->andWhere('p.isVisible = true')
+            ->setParameter('type', 'contact_info')
+            ->orderBy('p.id')
+            ->addOrderBy('c.sortOrder')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+        assert($component === null || $component instanceof PageComponent);
+
+        return $component?->getContent();
+    }
+
     public function getComponentById(int $id): ?PageComponent
     {
         return $this->em->getRepository(PageComponent::class)->find($id);

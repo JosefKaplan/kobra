@@ -69,6 +69,7 @@ final class Version20260904120000 extends AbstractMigration
                 id INT AUTO_INCREMENT NOT NULL,
                 title VARCHAR(255) NOT NULL,
                 link VARCHAR(255) NOT NULL,
+                description VARCHAR(255) DEFAULT '' NOT NULL,
                 is_visible TINYINT(1) DEFAULT 1 NOT NULL,
                 nav_block_id INT DEFAULT NULL,
                 footer_block_id INT DEFAULT NULL,

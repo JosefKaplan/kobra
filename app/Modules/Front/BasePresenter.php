@@ -3,6 +3,7 @@
 namespace App\Modules\Front;
 
 use App\Entity\Page;
+use App\Helpers\LocalBusinessJsonLd;
 use App\Models\PageManager;
 use App\Models\SettingsManager;
 use Nette\Application\UI\Presenter;
@@ -25,6 +26,22 @@ abstract class BasePresenter extends Presenter
 			$this->pageManager->findVisible(),
 			fn (Page $p) => $homepage === null || $p->getId() !== $homepage->getId(),
 		);
+
+		$contactInfo = $this->pageManager->findPublicContactInfo();
+		$this->template->businessJsonLd = $contactInfo !== null
+			? LocalBusinessJsonLd::fromContactInfo($contactInfo, $this->link('//:Front:Home:default'), $this->getSiteLogoUrl($homepage))
+			: null;
+	}
+
+	/** Absolute URL of the homepage navbar's logo — structured data must not use relative URLs. */
+	private function getSiteLogoUrl(?Page $homepage): ?string
+	{
+		$logo = $homepage?->getNavBlock()?->getContent()['logo_url'] ?? '';
+		if (!is_string($logo) || $logo === '') {
+			return null;
+		}
+
+		return str_starts_with($logo, '/') ? $this->getHttpRequest()->getUrl()->getHostUrl() . $logo : $logo;
 	}
 
 	protected function getHomepage(): ?Page
