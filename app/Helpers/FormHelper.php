@@ -16,12 +16,16 @@ class FormHelper
 	public const LABEL_PASSWORD_SECURE = 'Bezpečné heslo';
 	public const LABEL_REMEMBER = 'Zůstat trvale přihlášený';
 	public const LABEL_SUBMIT_LOGIN = 'Přihlásit se';
+	public const LABEL_CODE = 'Ověřovací kód';
+	public const LABEL_SUBMIT_CODE = 'Ověřit a přihlásit';
+	public const LABEL_SUBMIT_CODES_SAVED = 'Mám je uložené, pokračovat';
 	public const LABEL_SUBMIT_REGISTER = 'Zaregistrovat se';
 
 	# REQUIRED
 	public const REQUIRED_FIRST_NAME = 'Vyplňte prosím křestní jméno.';
 	public const REQUIRED_LAST_NAME = 'Vyplňte prosím příjmení.';
 	public const REQUIRED_USERNAME = 'Zadejte prosím své uživatelské jméno.';
+	public const REQUIRED_CODE = 'Zadejte prosím ověřovací kód.';
 	public const REQUIRED_EMAIL = 'Zadejte e-mailovou adresu.';
 	public const REQUIRED_PHONE = 'Potřebujeme znát i váš telefon.';
 	public const REQUIRED_PASSWORD = 'Zadejte prosím své heslo.';
@@ -64,6 +68,11 @@ class FormHelper
 	public const ERR_ROOT_ADMIN_EMAIL_TAKEN = 'E-mail hlavního administrátora z config/local.neon má jiný účet. Změňte e-mail v configu, nebo ten účet smažte.';
 	public const ERR_LOCKED_OUT = 'Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %d minut.';
 
+	public const ERR_LOGIN_EXPIRED = 'Přihlášení vypršelo, zadejte prosím heslo znovu.';
+	public const ERR_CODE_INVALID = 'Kód nesedí. Zadejte aktuální kód z aplikace, každý jde použít jen jednou.';
+	public const ERR_ROOT_ADMIN_TOTP = 'Hlavní administrátor nemá v config/local.neon platný totpSecret. Vytvoříte ho příkazem bin/console app:totp-secret, pak smažte temp/cache.';
+	public const ERR_TOTP_KEY = 'Dvoufázové ověření teď nefunguje kvůli chybě v nastavení webu (totpEncryptionKey). Kontaktujte administrátora.';
+
 	# FLASH MESSAGES
 	public const FLASH_USER_UPDATED = 'Údaje byly úspěšně aktualizovány.';
 	public const FLASH_USER_CREATED = 'Uživatel byl úspěšně vytvořen.';
@@ -72,6 +81,7 @@ class FormHelper
 	public const FLASH_REGISTRATION_SUCCESS = 'Žádost o registraci jsme přijali. Přihlásit se půjde, až ji schválí administrátor.';
 	public const FLASH_REGISTRATION_APPROVED = 'Registrace byla schválena, uživatel se teď může přihlásit.';
 	public const FLASH_REGISTRATION_REJECTED = 'Žádost o registraci byla zamítnuta a smazána.';
+	public const FLASH_TWO_FACTOR_RESET = 'Dvoufázové ověření bylo zrušeno. Uživatel si ho nastaví znovu při příštím přihlášení.';
 	public const FLASH_USER_DELETED = 'Uživatel byl úspěšně smazán.';
 
 	# ADDITIONAL LABELS

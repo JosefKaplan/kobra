@@ -6,7 +6,6 @@ use App\Entity\User;
 use App\Helpers\FormHelper;
 use App\Models\LoginLogManager;
 use App\Models\UserManager;
-use Nette\Http\Request;
 use Nette\Security\AuthenticationException;
 use Nette\Security\Authenticator as NetteAuthenticator;
 use Nette\Security\IdentityHandler;
@@ -28,22 +27,30 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 		private UserManager     $userManager,
 		private LoginLogManager $loginLogManager,
 		private Passwords       $passwords,
-		private Request         $httpRequest,
 		private RootAdmin       $rootAdmin,
 	) {
 	}
 
-	public function authenticate(string $username, string $password): SimpleIdentity
+	/** Nette's User::login($name, $password) would skip the second step, so it must never work. */
+	public function authenticate(string $username, #[\SensitiveParameter] string $password): never
 	{
-		$ip = $this->httpRequest->getRemoteAddress() ?? 'unknown';
-		$userAgent = $this->httpRequest->getHeader('User-Agent') ?? 'unknown';
-		$fail = function (string $message) use ($username, $ip, $userAgent): never {
-			$this->loginLogManager->logAttempt($username, false, $ip, $userAgent);
+		throw new \LogicException('A password alone does not log anyone in: use verifyPassword(), TwoFactor and User::login($identity).');
+	}
+
+	/**
+	 * The first step of a login; AuthPresenter goes on with the code (TwoFactor).
+	 *
+	 * @throws AuthenticationException
+	 */
+	public function verifyPassword(string $username, #[\SensitiveParameter] string $password): User
+	{
+		$fail = function (string $message) use ($username): never {
+			$this->loginLogManager->logAttempt($username, false);
 			throw new AuthenticationException($message);
 		};
 
 		// not logged: a refused attempt would count as another failure and keep prolonging the lockout
-		if ($this->loginLogManager->isLockedOut($ip)) {
+		if ($this->loginLogManager->isLockedOut()) {
 			throw new AuthenticationException(sprintf(FormHelper::ERR_LOCKED_OUT, LoginLogManager::LOCKOUT_MINUTES));
 		}
 
@@ -69,9 +76,10 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 			}
 		}
 
-		$this->loginLogManager->logAttempt($username, true, $ip, $userAgent);
+		// also without a code after it: that is how a leaked password shows
+		$this->loginLogManager->logAttempt($username, true);
 
-		return $this->createIdentity($user);
+		return $user;
 	}
 
 	public function sleepIdentity(IIdentity $identity): IIdentity
@@ -81,24 +89,21 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 
 	/**
 	 * Re-reads the account on every request: a deleted, deactivated or demoted user loses access at once, and so does
-	 * every session opened with a password changed since, not when the session runs out (up to 14 days with
+	 * every session opened with a password or a two-factor secret changed since, not when the session runs out (up to 14 days with
 	 * "stay logged in"). Null logs them out.
 	 */
 	public function wakeupIdentity(IIdentity $identity): ?IIdentity
 	{
 		$user = $this->userManager->getById((int) $identity->getId());
 
-		if ($user === null || !$user->isApproved() || !$user->isActive()) {
-			return null;
-		}
-
-		$current = $this->createIdentity($user);
-		$passwordAtLogin = $identity->getData()['passwordFingerprint'] ?? '';
-
-		return hash_equals($current->getData()['passwordFingerprint'], $passwordAtLogin) ? $current : null;
+		return $user !== null
+			&& $this->userManager->hasTwoFactor($user)
+			&& $this->userManager->canLogIn($user, $identity->getData()['credentialsFingerprint'] ?? '')
+				? $this->createIdentity($user)
+				: null;
 	}
 
-	/** Public for UserPresenter: someone who changes their own password stays logged in with a fresh identity. */
+	/** Only for someone who passed both steps, or changed their own password: they stay logged in with a fresh identity. */
 	public function createIdentity(User $user): SimpleIdentity
 	{
 		return new SimpleIdentity(
@@ -107,8 +112,7 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 			[
 				'username' => $user->getUsername(),
 				'name' => $user->getFirstName() . ' ' . $user->getLastName(),
-				// the root admin's password is in the config; not the hash itself, which has no business in session files
-				'passwordFingerprint' => hash('sha256', $this->userManager->isRootAdmin($user) ? $this->rootAdmin->passwordHash : $user->getPassword()),
+				'credentialsFingerprint' => $this->userManager->getCredentialsFingerprint($user),
 			],
 		);
 	}

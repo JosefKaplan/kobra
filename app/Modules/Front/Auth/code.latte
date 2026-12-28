@@ -1,0 +1,51 @@
+{block title}Dvoufázové ověření{/block}
+
+{block content}
+{varType ?string $enrolmentSecret}
+{varType ?string $enrolmentQr}
+<div class="auth-wrap">
+	<div class="card shadow-sm border-0 w-100" style="max-width: 420px;">
+		<div class="card-body p-4">
+			<h1 class="h4 text-center mb-4 fw-bold">
+				<i class="bi bi-shield-lock me-2 text-primary"></i>Dvoufázové ověření
+			</h1>
+
+			{if $enrolmentSecret !== null}
+				<p>K přihlášení je kromě hesla potřeba i kód z telefonu. Nastavíte ho jednou, teď:</p>
+				<ol class="ps-3">
+					<li>Nainstalujte si aplikaci na ověřovací kódy (Google Authenticator, Microsoft Authenticator, Aegis, 1Password…).</li>
+					<li>Naskenujte v ní tento QR kód.</li>
+					<li>Opište šestimístný kód, který aplikace ukáže.</li>
+				</ol>
+				<div class="totp-qr">{$enrolmentQr|noescape}</div>
+				<p class="text-muted small text-center">
+					Nejde naskenovat? Opište do aplikace klíč:<br>
+					<code class="user-select-all">{implode(' ', str_split($enrolmentSecret, 4))}</code>
+				</p>
+			{else}
+				<p>Zadejte kód z aplikace v telefonu. Bez telefonu použijte jeden ze záložních kódů.</p>
+			{/if}
+
+			{form codeForm}
+				<div class="alert alert-danger" n:if="$form->hasErrors()">
+					<div n:foreach="$form->getErrors() as $error">{$error}</div>
+				</div>
+
+				<div class="mb-4">
+					{label code class => "form-label fw-semibold" /}
+					{input code class => "form-control form-control-lg text-center", autofocus => true}
+				</div>
+
+				<div class="d-grid">
+					{input submit class => "btn btn-primary btn-lg"}
+				</div>
+			{/form}
+
+			<p class="text-muted small mt-4 mb-0">
+				{if $enrolmentSecret === null}Nemáte telefon ani záložní kódy, nebo jste si ověření nikdy nenastavovali? Kontaktujte administrátora.{/if}
+				<a n:href="login">Zpět na přihlášení</a>
+			</p>
+		</div>
+	</div>
+</div>
+{/block}

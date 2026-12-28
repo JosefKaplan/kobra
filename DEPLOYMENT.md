@@ -70,6 +70,10 @@ parameters:
 		username: jmeno-admina          # ne „admin“ – výchozí jméno se zkouší první
 		email: admin@domena.cz
 		passwordHash: '$2y$12$…'        # z příkazu níže, v jednoduchých uvozovkách
+		totpSecret: '…'                 # z příkazu níže; bez něj se hlavní admin nepřihlásí
+
+	# šifruje klíče dvoufázového ověření ostatních uživatelů v databázi
+	totpEncryptionKey: '…'              # openssl rand -base64 32
 ```
 
 Hash hesla hlavního admina vytvoř lokálně (heslo aspoň 12 znaků; příkaz se ptá bez zobrazení, takže
@@ -77,12 +81,17 @@ se neuloží ani do historie terminálu — proto bez `-T`):
 
 ```bash
 docker compose exec app php bin/console app:hash-password
+docker compose exec app php bin/console app:totp-secret domena.cz   # QR kód do telefonu; jiný klíč než lokálně
 ```
+
+`totpEncryptionKey` si zálohuj a neměň: po změně se ostatní uživatelé nepřihlásí, dokud jim hlavní admin nedá
+„Resetovat 2FA“. Kódy závisí na čase, takže server musí mít správné hodiny (odchylka nejvýš asi 30 s): po nasazení
+porovnej `created_at` posledního řádku v `login_logs` se skutečným časem. PHP potřebuje rozšíření `openssl`.
 
 Migrace žádný účet nezakládají. Hlavní admin se přihlašuje heslem, jehož hash je v `local.neon`
 na serveru; v administraci ho nejde smazat, deaktivovat ani mu změnit heslo nebo roli. Při ztrátě hesla
-vytvoř nový hash a přepiš ho v `local.neon` přes FTP, pak smaž `temp/cache/` a `temp/sessions/` (kdo byl
-přihlášený starým heslem, zůstal by přihlášený). `username` nesmí být jméno existujícího účtu — ten by se
+nebo telefonu vytvoř nový hash nebo `totpSecret` a přepiš ho v `local.neon` přes FTP, pak smaž `temp/cache/` (bez toho platí starý config;
+stará přihlášení tím skončí sama). `username` nesmí být jméno existujícího účtu — ten by se
 hlavním adminem stal. Další lidé se registrují
 na `/auth/register` a účet jim schválí admin (Administrace → Uživatelé).
 
@@ -171,7 +180,7 @@ Pokud hosting vzdálený přístup k DB nemá: exportuj čerstvě zmigrovanou lo
 
 1. Otevři web — musí naběhnout homepage (fallback stránka, dokud v adminu nevybereš CMS homepage).
 2. Aktivuj SSL a pak v `www/.htaccess` odkomentuj blok "Force usage of HTTPS" — **před prvním přihlášením**, ať heslo nejde po síti nešifrovaně.
-3. Přihlas se na `/auth/login` jako hlavní admin. Pak v phpMyAdminu ověř `SELECT ip_address FROM login_logs ORDER BY id DESC LIMIT 1`: musí to být tvoje veřejná IP. Když je tam IP proxy hostingu (třeba `127.0.0.1` nebo `10.…`), nastav v `local.neon` na serveru `http: proxy: <ta IP>` — jinak blokace po 10 neúspěšných pokusech zablokuje přihlášení všem najednou a session cookie může přijít o příznak `Secure`.
+3. Přihlas se na `/auth/login` jako hlavní admin. Pak v phpMyAdminu ověř `SELECT ip_address FROM login_logs ORDER BY id DESC LIMIT 1`: musí to být tvoje veřejná IP (u IPv6 její síť, třeba `2001:db8:1:2::/64`). Když je tam IP proxy hostingu (třeba `127.0.0.1` nebo `10.…`), nastav v `local.neon` na serveru `http: proxy: <ta IP>` — jinak blokace po 10 neúspěšných pokusech zablokuje přihlášení všem najednou a session cookie může přijít o příznak `Secure`.
    Až HTTPS běží, přidej do `local.neon` na serveru i HSTS: `http: headers: Strict-Transport-Security: 'max-age=31536000'`.
 4. Zkontroluj, že chyby nechodí na obrazovku (zkus neexistující URL — má přijít hezká 404, ne Tracy bluescreen). Případné chyby padají do `log/`.
 5. Projdi admin: vytvoř stránku, přidej komponenty, ověř že se ukládají (test zápisu do DB i `temp/`).

@@ -22,7 +22,7 @@ Templates recompile automatically in debug mode — no cache clearing needed aft
 
 Nette forms need the CSRF token and `_do` hidden fields, plus the session + `_nss` cookies (the `_nss` cookie satisfies the `isSameSite()` guard used by the component signal handlers):
 
-The account is the root admin from the gitignored `config/local.neon`; ask the user for the password and set `KOBRA_ADMIN`/`KOBRA_PASSWORD` in the shell.
+The account is the root admin from the gitignored `config/local.neon`; the user has the password and the phone. Every login also needs a code: POST `code` with `_token_`/`_do` from `/auth/code` the same way. For automated checks don't ask for it: copy the project (with `vendor/`) to `/tmp` in the `app` container, point its `config/docker.neon` at another database, give it its own `config/local.neon` with a known `passwordHash`, `totpSecret` and `totpEncryptionKey`, migrate and run `php -S` there.
 
 ```bash
 curl -s -c cookies.txt http://localhost:8000/auth/login -o login.html
@@ -31,7 +31,7 @@ DO=$(grep -o 'name="_do" value="[^"]*' login.html | sed 's/.*value="//')
 curl -s -b cookies.txt -c cookies.txt http://localhost:8000/auth/login \
   --data-urlencode "_token_=$TOKEN" --data-urlencode "_do=$DO" \
   --data-urlencode "userName=$KOBRA_ADMIN" --data-urlencode "password=$KOBRA_PASSWORD" \
-  --data-urlencode "_submit=x"     # expect 303 -> /admin/
+  --data-urlencode "_submit=x"     # expect 303 -> /auth/code (two-factor login)
 ```
 
 ## Driving the CMS

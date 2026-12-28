@@ -92,11 +92,22 @@ class UserPresenter extends BasePresenter
 			})
 			->setSortable();
 
+		$grid->addColumnText('twoFactor', '2FA')
+			->setRenderer(fn (User $item): Html => $this->userManager->hasTwoFactor($item)
+				? Html::el('span')->class('badge bg-success')->setText('Zapnuté')
+				: Html::el('span')->class('badge bg-secondary')->setText('Nenastavené'));
+
 		// the root admin is managed in the config only
 		$grid->addAction('edit', 'Upravit', 'edit')
 			->setIcon('pencil')
 			->setClass('btn btn-xs btn-outline-primary')
 			->setRenderCondition(fn (User $item): bool => !$this->userManager->isRootAdmin($item));
+
+		$grid->addAction('resetTwoFactor', 'Resetovat 2FA', 'resetTwoFactor!')
+			->setIcon('key')
+			->setClass('btn btn-xs btn-outline-secondary ajax')
+			->setConfirmation(new StringConfirmation('Zrušit dvoufázové ověření? Kdo se pak první přihlásí heslem, nastaví si nové, takže si nejdřív ověřte, že o to žádá opravdu ten uživatel.'))
+			->setRenderCondition(fn (User $item): bool => $this->canResetTwoFactor($item));
 
 		$grid->addAction('delete', 'Smazat', 'delete!')
 			->setIcon('trash')
@@ -111,6 +122,33 @@ class UserPresenter extends BasePresenter
 		$grid->setPagination(true);
 
 		return $grid;
+	}
+
+	/** Not one's own: a stolen session could otherwise swap the second factor for its own. */
+	private function canResetTwoFactor(User $target): bool
+	{
+		return $this->getUser()->isInRole('admin')
+			&& $target->getId() !== $this->getUser()->getId()
+			&& !$this->userManager->isRootAdmin($target)
+			&& $this->userManager->hasTwoFactor($target);
+	}
+
+	public function handleResetTwoFactor(int $id): void
+	{
+		$target = $this->userManager->getById($id);
+		if ($target === null || !$this->canResetTwoFactor($target)) {
+			$this->error(FormHelper::ERR_ACCESS_DENIED);
+		}
+
+		$this->userManager->resetTwoFactor($target);
+		$this->flashMessage(FormHelper::FLASH_TWO_FACTOR_RESET, 'success');
+
+		if ($this->isAjax()) {
+			$this->redrawControl('flashes');
+			$this['usersGrid']->reload();
+		} else {
+			$this->redirect('this');
+		}
 	}
 
 	public function handleDelete(int $id): void

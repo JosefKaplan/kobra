@@ -22,6 +22,11 @@ parameters:
 		username: ''
 		email: ''
 		passwordHash: ''
+		totpSecret: ''   # two-factor login: `php bin/console app:totp-secret`; without it the root admin can't log in
+
+	# Encrypts the other users' two-factor secrets in the database: at least 32 random characters in config/local.neon.
+	# When it changes, those users can't log in until the root admin resets their two-factor login.
+	totpEncryptionKey: ''
 
 
 application:

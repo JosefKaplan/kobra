@@ -81,6 +81,8 @@ class UserManager
 		$user->setUsername($this->rootAdmin->username)
 			->setEmail($this->rootAdmin->email)
 			->setPassword(self::NO_PASSWORD)
+			->setTotpSecret(null)
+			->setTotpRecoveryCodes(null)
 			->setRole('admin')
 			->setIsActive(true);
 		if (!$user->isApproved()) {
@@ -112,6 +114,35 @@ class UserManager
 	public function isRootAdmin(User $user): bool
 	{
 		return $this->rootAdmin->isUsername($user->getUsername());
+	}
+
+	public function hasTwoFactor(User $user): bool
+	{
+		return $this->isRootAdmin($user) ? $this->rootAdmin->hasTotpSecret() : $user->getTotpSecret() !== null;
+	}
+
+	/** The user sets two-factor login up again at the next login; whoever is logged in to the account is logged out. */
+	public function resetTwoFactor(User $user): void
+	{
+		$user->setTotpSecret(null)->setTotpLastStep(null)->setTotpRecoveryCodes(null);
+		$this->em->flush();
+	}
+
+	/**
+	 * Changes with the password and with the two-factor secret, which ends every session and every half-done login
+	 * that started with the old ones. A hash, because the originals have no business in session files.
+	 */
+	public function getCredentialsFingerprint(User $user): string
+	{
+		return hash('sha256', $this->isRootAdmin($user)
+			? $this->rootAdmin->passwordHash . "\0" . $this->rootAdmin->totpSecret
+			: $user->getPassword() . "\0" . $user->getTotpSecret());
+	}
+
+	/** Is the account still usable, with the same credentials as when the fingerprint was made? */
+	public function canLogIn(User $user, string $fingerprint): bool
+	{
+		return $user->isApproved() && $user->isActive() && hash_equals($this->getCredentialsFingerprint($user), $fingerprint);
 	}
 
 	/** Compared the way the unique keys and findBy() compare (utf8mb4_unicode_ci: no case, no accents, no trailing spaces). */

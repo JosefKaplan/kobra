@@ -24,6 +24,10 @@ class LoginLog
     #[ORM\Column(name: 'is_success', type: 'boolean')]
     private bool $isSuccess;
 
+    /** The second step (a code) rather than the password. */
+    #[ORM\Column(name: 'is_code', type: 'boolean', options: ['default' => false])]
+    private bool $isCode = false;
+
     #[ORM\Column(name: 'ip_address', type: 'string', length: 45)]
     private string $ipAddress;
 
@@ -63,6 +67,17 @@ class LoginLog
     public function setIsSuccess(bool $isSuccess): self
     {
         $this->isSuccess = $isSuccess;
+        return $this;
+    }
+
+    public function isCode(): bool
+    {
+        return $this->isCode;
+    }
+
+    public function setIsCode(bool $isCode): self
+    {
+        $this->isCode = $isCode;
         return $this;
     }
 

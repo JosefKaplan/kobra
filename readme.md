@@ -31,6 +31,7 @@ docker compose up -d --build                  # poprvé sestaví image s PHP 8.5
 docker compose exec app composer install
 cp config/local.neon.example config/local.neon # nastavení tohoto stroje, není v gitu
 docker compose exec app php bin/console app:hash-password   # zeptá se na heslo a vypíše hash
+docker compose exec app php bin/console app:totp-secret     # QR kód do telefonu a řádek totpSecret
 docker compose exec app php bin/console migrations:migrate --no-interaction
 npm install
 npm run build                                 # sestaví CSS/JS do www/assets/ (složka není v gitu)
@@ -38,7 +39,7 @@ npm run build                                 # sestaví CSS/JS do www/assets/ (
 
 Aplikace běží na **http://localhost:8000**. Apache v kontejneru čte `www/.htaccess` stejně jako hosting. Migrace založí
 tabulky a obsah webu, ale žádný účet. Přihlašuje se hlavní admin z `config/local.neon`: odkomentuj tam `rootAdmin`,
-vyplň jméno a e-mail a vlož vypsaný hash. Do gitu se tak heslo ani hash nedostane. Obrázky obsahu v gitu nejsou, do `www/uploads/` je
+vyplň jméno a e-mail a vlož vypsaný hash a `totpSecret`. Nastav i `totpEncryptionKey` (`openssl rand -base64 32`). Do gitu se tak heslo ani hash nedostane. Obrázky obsahu v gitu nejsou, do `www/uploads/` je
 potřeba je nakopírovat zvlášť.
 
 ### 2. Každodenní práce
@@ -226,6 +227,10 @@ Migrace žádný účet nezakládají. Jediný účet, který existuje vždy, je
 
 Ostatní se registrují na `/auth/register`. Registrace je jen žádost: přihlásit se jde, až ji admin schválí
 (Administrace → Uživatelé) a vybere roli.
+
+Přihlášení je vždy dvoufázové: heslo a kód z aplikace v telefonu. Uživatel si ho nastaví při prvním přihlášení (QR kód)
+a dostane 8 záložních kódů. Když přijde o telefon i o ně, admin mu dá v seznamu uživatelů „Resetovat 2FA“. Hlavní admin
+má klíč v configu (`totpSecret`), při ztrátě telefonu si vytvoří nový příkazem `app:totp-secret`.
 
 ---
 

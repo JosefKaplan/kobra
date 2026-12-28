@@ -1,7 +1,8 @@
 services:
 	- App\Core\RouterFactory::createRouter
 	- App\Core\Security\Authenticator
-	- App\Core\Security\RootAdmin(%rootAdmin.username%, %rootAdmin.email%, %rootAdmin.passwordHash%)
+	- App\Core\Security\RootAdmin(%rootAdmin.username%, %rootAdmin.email%, %rootAdmin.passwordHash%, %rootAdmin.totpSecret%)
+	- App\Core\Security\TwoFactor(%totpEncryptionKey%)
 	- App\Helpers\RichTextSanitizer(%tempDir%/htmlpurifier)
 	- App\Helpers\ImageUploader(%wwwDir%/uploads)
 	- App\Helpers\Thumbnailer(%wwwDir%/uploads, %wwwDir%/thumbs)
@@ -10,6 +11,7 @@ services:
 	- App\Console\ExportContentCommand(%appDir%/../migrations/data/content-snapshot.json)
 	- App\Console\GenerateThumbnailsCommand
 	- App\Console\HashPasswordCommand
+	- App\Console\TotpSecretCommand
 	# Doctrine EventSubscriber — Nettrine hooks every such service into the EntityManager
 	- App\Models\UploadCleanupListener
 

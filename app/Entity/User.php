@@ -52,6 +52,18 @@ class User
     #[ORM\JoinColumn(name: 'approved_by', nullable: true, onDelete: 'SET NULL')]
     private ?User $approvedBy = null;
 
+    /** Encrypted by TwoFactor. Null = two-factor login not set up yet; always null for the root admin, whose secret is in the config. */
+    #[ORM\Column(name: 'totp_secret', type: 'string', length: 255, nullable: true)]
+    private ?string $totpSecret = null;
+
+    /** The time step of the last code used, so no code works twice. */
+    #[ORM\Column(name: 'totp_last_step', type: 'integer', nullable: true)]
+    private ?int $totpLastStep = null;
+
+    /** @var list<string>|null hashes of the unused recovery codes */
+    #[ORM\Column(name: 'totp_recovery_codes', type: 'json', nullable: true)]
+    private ?array $totpRecoveryCodes = null;
+
     public function getId(): int
     {
         return $this->id ?? throw new LogicException('User has no ID until it is persisted.');
@@ -155,6 +167,41 @@ class User
     {
         $this->approvedDate = new DateTimeImmutable();
         $this->approvedBy = $approvedBy;
+        return $this;
+    }
+
+    public function getTotpSecret(): ?string
+    {
+        return $this->totpSecret;
+    }
+
+    public function setTotpSecret(?string $totpSecret): self
+    {
+        $this->totpSecret = $totpSecret;
+        return $this;
+    }
+
+    public function getTotpLastStep(): ?int
+    {
+        return $this->totpLastStep;
+    }
+
+    public function setTotpLastStep(?int $totpLastStep): self
+    {
+        $this->totpLastStep = $totpLastStep;
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getTotpRecoveryCodes(): array
+    {
+        return $this->totpRecoveryCodes ?? [];
+    }
+
+    /** @param list<string>|null $totpRecoveryCodes */
+    public function setTotpRecoveryCodes(?array $totpRecoveryCodes): self
+    {
+        $this->totpRecoveryCodes = $totpRecoveryCodes;
         return $this;
     }
 }

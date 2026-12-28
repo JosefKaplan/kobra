@@ -4,6 +4,7 @@ namespace App;
 
 use Nette;
 use Nette\Bootstrap\Configurator;
+use Tracy\Debugger;
 
 
 class Bootstrap
@@ -42,6 +43,8 @@ class Bootstrap
 		$this->configurator->setDebugMode(self::isLocalDocker() && PHP_SAPI !== 'cli');
 
 		$this->configurator->enableTracy($this->rootDir . '/log');
+		// two-factor secrets and codes must not end up in the error reports in log/ (Tracy hides only keys named exactly "password")
+		array_push(Debugger::getBlueScreen()->keysToHide, 'passwordHash', 'totpSecret', 'totpEncryptionKey', 'encryptionKey', 'newSecret', 'enrolmentSecret', 'enrolmentQr', 'recoveryCodes', 'secret', 'code');
 	}
 
 

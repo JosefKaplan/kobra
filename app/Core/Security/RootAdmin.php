@@ -14,11 +14,20 @@ final readonly class RootAdmin
 	public function __construct(
 		public string $username,
 		public string $email,
+		#[\SensitiveParameter]
 		public string $passwordHash,
+		#[\SensitiveParameter]
+		public string $totpSecret = '',
 	) {
 		if ($username !== '' && ($email === '' || password_get_info($passwordHash)['algo'] === null)) {
 			throw new InvalidArgumentException('parameters.rootAdmin needs an email and a passwordHash (bin/console app:hash-password) next to the username.');
 		}
+	}
+
+	/** Without a valid one the root admin can't log in (TwoFactor::checkConfiguration()). */
+	public function hasTotpSecret(): bool
+	{
+		return Totp::isValidSecret($this->totpSecret);
 	}
 
 	/**

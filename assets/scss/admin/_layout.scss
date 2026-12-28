@@ -71,6 +71,13 @@ body {
   min-height: 60vh;
 }
 
+// QR code of the two-factor setup (Auth/code.latte)
+.totp-qr {
+  width: 220px;
+  max-width: 100%;
+  margin: 1rem auto;
+}
+
 // A grid wider than its card (users: 9 columns + filters need ~850px) scrolls inside the card
 // instead of spilling out of it, with the row actions and the toolbar ("Nový uživatel") kept in
 // view at its right edge. Only below xl, where that can happen — the scroll container also clips

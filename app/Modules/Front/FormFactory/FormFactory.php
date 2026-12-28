@@ -26,6 +26,21 @@ class FormFactory
         return $form;
     }
 
+    /** Text, not a number: it also takes a recovery code. */
+    public function createCodeForm(): Form
+    {
+        $form = new Form;
+        $form->addProtection(FormHelper::ERR_CSRF);
+
+        $form->addText('code', FormHelper::LABEL_CODE)
+            ->setRequired(FormHelper::REQUIRED_CODE)
+            ->setHtmlAttribute('autocomplete', 'one-time-code');
+
+        $form->addSubmit('submit', FormHelper::LABEL_SUBMIT_CODE);
+
+        return $form;
+    }
+
     public function createRegisterForm(): Form
     {
         $form = new Form;

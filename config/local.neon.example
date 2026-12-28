@@ -31,6 +31,12 @@ parameters:
 	#	username: jmeno-admina
 	#	email: admin@example.com
 	#	passwordHash: '$2y$12$...'
+	#	totpSecret: '...'      # docker compose exec app php bin/console app:totp-secret
+
+	# Encrypts the users' two-factor secrets in the database; without it only the root admin can log in. Make one with
+	#   openssl rand -base64 32
+	# and keep it: after a change the root admin has to reset everyone's two-factor login.
+	#totpEncryptionKey: '...'
 
 
 # The legacy Nette Database DSN in common.neon stays 'mysql:...' for MariaDB too —
