@@ -34,7 +34,7 @@ class PagePresenter extends BasePresenter
 	 */
 	private const CONTAINER_TYPES = [
 		// More columns than this stop being columns on any screen.
-		'columns' => ['children' => ['heading', 'text_block', 'cta', 'image'], 'max' => 4],
+		'columns' => ['children' => ['text_block', 'cta', 'image'], 'max' => 4],
 		'masonry' => ['children' => ['masonry_item'], 'max' => null],
 	];
 
@@ -44,7 +44,7 @@ class PagePresenter extends BasePresenter
 	/** Content keys of the `contact_info` component — every one a plain-text field of its editor form. */
 	private const CONTACT_INFO_KEYS = [
 		'heading', 'intro', 'email', 'phone', 'studio_address', 'billing_address',
-		'company', 'ico', 'dic', 'register', 'social', 'links',
+		'company', 'ico', 'dic', 'register', 'social',
 	];
 
 	/**
@@ -58,8 +58,6 @@ class PagePresenter extends BasePresenter
 
 	// Options of the editor's selects (value => label; the first is the default): contentSchema() accepts
 	// exactly these values and _componentEditor.latte lists them, so the two can't drift apart.
-	public const HEADING_LEVELS = ['h2' => 'H2 – Hlavní nadpis', 'h3' => 'H3 – Podnadpis', 'h4' => 'H4 – Menší nadpis', 'h5' => 'H5 – Malý nadpis'];
-	public const HEADING_ALIGNMENTS = ['start' => 'Vlevo', 'center' => 'Na střed', 'end' => 'Vpravo'];
 	public const BUTTON_STYLES = ['primary' => 'Primary', 'secondary' => 'Secondary', 'outline-primary' => 'Outline Primary', 'outline-secondary' => 'Outline Secondary'];
 
 	#[Inject]
@@ -395,11 +393,6 @@ class PagePresenter extends BasePresenter
 
 		$fields = match ($type) {
 			'hero'         => ['heading' => $text(), 'subheading' => $text(), 'button_text' => $text(), 'button_url' => $text(), 'image_url' => $text()],
-			'heading'      => [
-				'text'  => $text(),
-				'level' => $choice(self::HEADING_LEVELS),
-				'align' => $choice(self::HEADING_ALIGNMENTS),
-			],
 			'text_block'   => ['content' => $richText()],
 			'image'        => ['url' => $text(), 'alt' => $text(), 'caption' => $text()],
 			'columns', 'masonry' => [],
@@ -513,6 +506,41 @@ class PagePresenter extends BasePresenter
 		$this->redirect('this');
 	}
 
+	/** The widths panel of the columns screen: `width[<column ID>]` in twelfths of the row, empty = computed. */
+	public function handleSaveColumnWidths(int $componentId): void
+	{
+		$container = $this->pageManager->getComponentById($componentId);
+		if (!$container || $container->getType() !== 'columns') {
+			$this->error('Komponenta nenalezena.');
+		}
+
+		// a posted select value is a string, and '' is the computed width
+		$width = Expect::anyOf('', ...array_map(strval(...), array_keys(PageComponent::COLUMN_WIDTHS)));
+		/** @var array<int, string> $widths */
+		$widths = $this->processPostedData(Expect::arrayOf($width, Expect::int()), $this->getHttpRequest()->getPost('width') ?? []);
+
+		$taken = 0;
+		foreach ($container->getOrderedChildren() as $column) {
+			if (isset($widths[$column->getId()])) {
+				$column->setColumnWidth($widths[$column->getId()] !== '' ? (int) $widths[$column->getId()] : null);
+			}
+			if ($column->isVisible()) {
+				$taken += $column->getColumnWidth() ?? PageComponent::COLUMN_MIN_COMPUTED;
+			}
+		}
+		// the panel doesn't offer such a combination; nothing was flushed yet, so nothing is saved
+		if ($taken > PageComponent::COLUMN_GRID_SIZE) {
+			$this->flashMessage('Tyhle šířky se do řádku nevejdou, zmenšete některý sloupec.', 'warning');
+			$this->redirect('this');
+		}
+
+		$container->markEdited($this->getUserEntity());
+		$this->pageManager->save($container->getPage());
+
+		$this->flashMessage('Šířky sloupců uloženy.', 'success');
+		$this->redirect('this');
+	}
+
 	public function handleMoveComponent(int $componentId, string $direction): void
 	{
 		$offset = match ($direction) {
@@ -549,15 +577,50 @@ class PagePresenter extends BasePresenter
 			} else {
 				// legacy duplicate orders: renumber the whole group in display order
 				[$components[$index], $components[$target]] = [$components[$target], $components[$index]];
-				$last = count($components) - 1;
-				foreach ($components as $position => $c) {
-					$c->setSortOrder($parent?->isNewestFirst() ? $last - $position : $position);
-				}
+				$this->renumberSiblings($components, $parent);
 			}
 			$this->pageManager->save($component->getPage());
 		}
 
 		$this->redirect('this');
+	}
+
+	/**
+	 * AJAX endpoint behind the drag & drop order list (assets/admin/component-order.js): `ids[]` is one whole
+	 * sibling group — the children of $parentId, or the page's root blocks — in its new display order.
+	 */
+	public function handleReorderComponents(int $pageId, ?int $parentId = null): void
+	{
+		$page = $this->pageManager->getById($pageId);
+		$parent = $parentId !== null ? $this->pageManager->getComponentById($parentId) : null;
+		if (!$page || ($parentId !== null && $parent?->getPage() !== $page)) {
+			$this->error('Komponenta nenalezena.');
+		}
+
+		/** @var list<int> $ids */
+		$ids = $this->processPostedData(Expect::listOf(Expect::string()->castTo('int')), $this->getHttpRequest()->getPost('ids') ?? []);
+
+		$siblings = [];
+		foreach ($parent !== null ? $parent->getOrderedChildren() : $page->getRootComponents() as $sibling) {
+			$siblings[$sibling->getId()] = $sibling;
+		}
+		// a block was added or deleted in another tab since this one loaded
+		if (count($ids) !== count($siblings) || array_diff(array_keys($siblings), $ids) !== []) {
+			$this->sendJson(['error' => 'Bloky se mezitím změnily. Obnovte stránku a zkuste to znovu.']);
+		}
+
+		$this->renumberSiblings(array_map(fn (int $id): PageComponent => $siblings[$id], $ids), $parent);
+		$this->pageManager->save($page);
+		$this->sendJson(['ok' => true]);
+	}
+
+	/** @param list<PageComponent> $components a whole sibling group in display order */
+	private function renumberSiblings(array $components, ?PageComponent $parent): void
+	{
+		$last = count($components) - 1;
+		foreach ($components as $position => $component) {
+			$component->setSortOrder($parent?->isNewestFirst() ? $last - $position : $position);
+		}
 	}
 
 	public function handleDeleteComponent(int $componentId): void

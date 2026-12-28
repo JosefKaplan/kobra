@@ -25,16 +25,22 @@
 	{var $navBlock = isset($page) ? $page->getNavBlock() : null}
 	{var $navBrand = trim($navBlock?->getContent()['brand'] ?? '') ?: 'Kobra'}
 	{var $navLogo = trim($navBlock?->getContent()['logo_url'] ?? '')}
+	{var $navLogoAnimated = $navBlock?->hasAnimatedLogo() ?? false}
 	{var $navStudio = $navBlock?->getStyle() === App\Entity\LayoutBlock::STYLE_STUDIO}
 
 	<div class="site-canvas">
-		{* "studio": logo + a small vertical link list, aligned with the wide masonry grid *}
+		{* "studio": logo on the left, links under each other on the right, aligned with the wide masonry grid;
+		   on phones a hamburger opens them full-page, in the look of the masonry's book view *}
 		<header n:if="$navStudio" class="site-header">
 			<div class="site-header-inner">
 				<a class="site-header-brand" n:href=":Front:Home:default">
-					{if $navLogo !== ''}<img src="{$navLogo}" alt="{$navBrand}">{else}{$navBrand}{/if}
+					{if $navLogoAnimated}{include '_kobraLogo.latte', navBrand: $navBrand}{elseif $navLogo !== ''}<img src="{$navLogo}" alt="{$navBrand}">{else}{$navBrand}{/if}
 				</a>
-				<nav n:if="$navBlock->getLinks() || $navBlock->getMenus()" class="site-header-menu" aria-label="Hlavní navigace">
+				{var $hasNavigation = $navBlock->getLinks() || $navBlock->getMenus()}
+				<button n:if="$hasNavigation" type="button" class="site-menu-toggle" data-bs-toggle="modal" data-bs-target="#site-menu" aria-label="Otevřít menu">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6H22M2 12H22M2 18H22"/></svg>
+				</button>
+				<nav n:if="$hasNavigation" class="site-header-menu" aria-label="Hlavní navigace">
 					<ul>
 						<li n:foreach="$navBlock->getLinks() as $link"><a href="{$link['url']}">{$link['label']}</a></li>
 						<li n:foreach="$navBlock->getMenus() as $menu" class="dropdown">
@@ -47,12 +53,35 @@
 					</ul>
 				</nav>
 			</div>
+			<div n:if="$hasNavigation" class="modal fade site-menu" id="site-menu" tabindex="-1" aria-label="Menu" aria-hidden="true" data-bs-backdrop="false">
+				<div class="modal-dialog modal-fullscreen">
+					<div class="modal-content">
+						<div class="site-menu-frame">
+							<button type="button" class="site-menu-close" data-bs-dismiss="modal" aria-label="Zavřít">
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3 21 21M21 3 3 21"/></svg>
+							</button>
+							<nav aria-label="Hlavní navigace">
+								<ul>
+									<li n:foreach="$navBlock->getLinks() as $link"><a href="{$link['url']}">{$link['label']}</a></li>
+									<li n:foreach="$navBlock->getMenus() as $menu">
+										{varType App\Entity\Menu $menu}
+										{$menu->getName()}
+										<ul>
+											<li n:foreach="$menu->getLinks() as $link"><a href="{$link['url']}">{$link['label']}</a></li>
+										</ul>
+									</li>
+								</ul>
+							</nav>
+						</div>
+					</div>
+				</div>
+			</div>
 		</header>
 
 		<nav n:if="$navBlock !== null && !$navStudio" class="navbar navbar-expand-md bg-white shadow-sm">
 			<div class="container">
 				<a class="navbar-brand text-primary" n:href=":Front:Home:default">
-					{if $navLogo !== ''}<img src="{$navLogo}" alt="{$navBrand}" class="navbar-logo">{else}{$navBrand}{/if}
+					{if $navLogoAnimated}{include '_kobraLogo.latte', navBrand: $navBrand}{elseif $navLogo !== ''}<img src="{$navLogo}" alt="{$navBrand}" class="navbar-logo">{else}{$navBrand}{/if}
 				</a>
 				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
 				        aria-controls="mainNav" aria-expanded="false" aria-label="Přepnout navigaci">
@@ -117,6 +146,12 @@
 			</div>
 		</div>
 		<div n:if="$footerText !== ''" class="container small text-muted rich-text">{$footerText|noescape}</div>
+	</footer>
+
+	{* fixed, not editable in the admin: on every front page, whether or not it has a footer block *}
+	<footer class="site-legal">
+		<a n:href=":Front:Page:default, link => 'gdpr'">GDPR</a>
+		<span>© {date('Y')} Kobra Design, s. r. o. · web <a href="https://josefkaplan.com" target="_blank" rel="noopener">Josef Kaplan</a></span>
 	</footer>
 
 </body>

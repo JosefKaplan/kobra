@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admin\User;
 
+use App\Core\Security\Authenticator;
 use App\Entity\User;
 use App\Models\UserManager;
 use App\Modules\Admin\BasePresenter;
@@ -21,6 +22,9 @@ class UserPresenter extends BasePresenter
 
 	#[\Nette\DI\Attributes\Inject]
 	public FormFactory $formFactory;
+
+	#[\Nette\DI\Attributes\Inject]
+	public Authenticator $authenticator;
 
 	/** Set by actionApprove(): the registration request being decided. */
 	private ?User $candidate = null;
@@ -207,6 +211,11 @@ class UserPresenter extends BasePresenter
 				}
 
 				$this->userManager->update($id, $updateData);
+				if ($data->password && $user->getId() === $id) {
+					// a new password ends every session opened with the old one; this one goes on, with the expiration chosen at login
+					$user->setExpiration($this->getSession(Authenticator::SESSION_SECTION)->get('expiration') ?? Authenticator::EXPIRATION_DEFAULT);
+					$user->login($this->authenticator->createIdentity($target));
+				}
 				$this->flashMessage(FormHelper::FLASH_USER_UPDATED, 'success');
 			} else {
 				// ADD

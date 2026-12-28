@@ -6,7 +6,6 @@ use App\Entity\User;
 use App\Helpers\FormHelper;
 use App\Models\LoginLogManager;
 use App\Models\UserManager;
-use DateTimeImmutable;
 use Nette\Http\Request;
 use Nette\Security\AuthenticationException;
 use Nette\Security\Authenticator as NetteAuthenticator;
@@ -17,9 +16,10 @@ use Nette\Security\SimpleIdentity;
 
 readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 {
-	/** Failed logins from one IP address within LOCKOUT_MINUTES that block further attempts from it. */
-	public const int MAX_FAILURES = 10;
-	public const int LOCKOUT_MINUTES = 15;
+	/** How long a login lasts without activity; the session section keeps the one chosen at login for createIdentity()'s re-login. */
+	public const string EXPIRATION_DEFAULT = '1 hour';
+	public const string EXPIRATION_REMEMBER = '14 days';
+	public const string SESSION_SECTION = 'login';
 
 	/** A hash of a random password nobody knows: an unknown username is checked against it, so it takes as long as a wrong password. */
 	private const string TIMING_HASH = '$2y$12$6waJWpo2BdClCX3kfrxIVebVz7LGY7BhZ4s0Z5clDgwVKYwHoBPm2';
@@ -42,9 +42,9 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 			throw new AuthenticationException($message);
 		};
 
-		$since = new DateTimeImmutable('-' . self::LOCKOUT_MINUTES . ' minutes');
-		if ($this->loginLogManager->countFailuresSince($ip, $since) >= self::MAX_FAILURES) {
-			$fail(sprintf(FormHelper::ERR_LOGIN_LOCKED, self::LOCKOUT_MINUTES));
+		// not logged: a refused attempt would count as another failure and keep prolonging the lockout
+		if ($this->loginLogManager->isLockedOut($ip)) {
+			throw new AuthenticationException(sprintf(FormHelper::ERR_LOCKED_OUT, LoginLogManager::LOCKOUT_MINUTES));
 		}
 
 		if ($this->userManager->namesRootAdmin($username)) {
@@ -80,17 +80,26 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 	}
 
 	/**
-	 * Re-reads the account on every request: a deleted, deactivated or demoted user loses access at once,
-	 * not when the session runs out (up to 14 days with "stay logged in"). Null logs them out.
+	 * Re-reads the account on every request: a deleted, deactivated or demoted user loses access at once, and so does
+	 * every session opened with a password changed since, not when the session runs out (up to 14 days with
+	 * "stay logged in"). Null logs them out.
 	 */
 	public function wakeupIdentity(IIdentity $identity): ?IIdentity
 	{
 		$user = $this->userManager->getById((int) $identity->getId());
 
-		return $user !== null && $user->isApproved() && $user->isActive() ? $this->createIdentity($user) : null;
+		if ($user === null || !$user->isApproved() || !$user->isActive()) {
+			return null;
+		}
+
+		$current = $this->createIdentity($user);
+		$passwordAtLogin = $identity->getData()['passwordFingerprint'] ?? '';
+
+		return hash_equals($current->getData()['passwordFingerprint'], $passwordAtLogin) ? $current : null;
 	}
 
-	private function createIdentity(User $user): SimpleIdentity
+	/** Public for UserPresenter: someone who changes their own password stays logged in with a fresh identity. */
+	public function createIdentity(User $user): SimpleIdentity
 	{
 		return new SimpleIdentity(
 			$user->getId(),
@@ -98,6 +107,8 @@ readonly class Authenticator implements NetteAuthenticator, IdentityHandler
 			[
 				'username' => $user->getUsername(),
 				'name' => $user->getFirstName() . ' ' . $user->getLastName(),
+				// the root admin's password is in the config; not the hash itself, which has no business in session files
+				'passwordFingerprint' => hash('sha256', $this->userManager->isRootAdmin($user) ? $this->rootAdmin->passwordHash : $user->getPassword()),
 			],
 		);
 	}

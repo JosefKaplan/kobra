@@ -50,7 +50,8 @@ class FormFactory
 
         if ($user->isInRole('admin')) {
             $form->addSelect('role', FormHelper::LABEL_ROLE, \App\Entity\User::ROLES);
-            $form->addCheckbox('isActive', FormHelper::LABEL_IS_ACTIVE);
+            $form->addCheckbox('isActive', FormHelper::LABEL_IS_ACTIVE)
+                ->setDefaultValue($isNew);
         }
 
         $form->addSubmit('submit', FormHelper::LABEL_SUBMIT_USER_SAVE);

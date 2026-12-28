@@ -53,7 +53,7 @@ Po buildu vrať dev závislosti pro lokální vývoj: `docker compose exec app c
 
 ### 3.2 Produkční konfigurace
 
-Vytvoř **lokálně** soubor `config/local.neon` (šablona: `config/local.neon.example`) s údaji
+Zálohuj si svůj lokální `config/local.neon` (je v něm tvůj lokální admin) a vytvoř **lokálně** nový (šablona: `config/local.neon.example`) s údaji
 z administrace hostingu (sekce databáze — hostname, database, user, password, verze MariaDB):
 
 ```neon
@@ -199,7 +199,7 @@ Zásady:
 
 - **hesla a DB údaje nikdy do gitu** — jen `config/local.neon` na serveru; kdyby produkčních parametrů přibývalo, zvaž `common.neon` číst z env proměnných
 - repo může být klidně privátní — na deployment to nemá vliv (nedeployuje se z GitHubu, ale z lokálního buildu)
-- `admin`/`Admin123` z README platí jen v lokálním Dockeru (`config/docker.neon`); na serveru je jen hlavní admin z `local.neon`
+- hlavní admin je lokálně i na serveru jen v `config/local.neon`; na server dej jiné heslo než lokálně
 
 ---
 

@@ -16,11 +16,17 @@
 	</div>
 </div>
 
+{var $rootComponents = $page->getRootComponents()}
+
 <div class="row g-4">
 
-	{* ── Settings sidebar ───────────────────────────────────────────── *}
+	{* ── Block order + settings sidebar ─────────────────────────────── *}
 	<div class="col-lg-3">
-		<div class="card shadow-sm sticky-top" style="top: 1.5rem">
+		<div class="editor-sidebar">
+		{if count($rootComponents) > 1}
+			{include componentOrder, components: $rootComponents, endpoint: $presenter->link('reorderComponents!', ['pageId' => $page->getId()])}
+		{/if}
+		<div class="card shadow-sm">
 			<div class="card-header fw-semibold">
 				<i class="bi bi-sliders me-1"></i>Nastavení stránky
 			</div>
@@ -36,6 +42,7 @@
 					</div>
 				</div>
 			</div>
+		</div>
 		</div>
 	</div>
 
@@ -57,15 +64,9 @@
 						</a>
 					</li>
 					<li>
-						<a class="dropdown-item" n:href="addComponent! pageId => $page->getId(), type => 'heading'">
-							<i class="bi bi-type-h2 me-2 text-type-heading"></i>Nadpis
-							<small class="d-block text-muted ms-4">Samostatný nadpis s úrovní a zarovnáním</small>
-						</a>
-					</li>
-					<li>
 						<a class="dropdown-item" n:href="addComponent! pageId => $page->getId(), type => 'text_block'">
-							<i class="bi bi-text-paragraph me-2 text-type-text_block"></i>Textový blok
-							<small class="d-block text-muted ms-4">Odstavec nebo delší text</small>
+							<i class="bi bi-text-paragraph me-2 text-type-text_block"></i>Text
+							<small class="d-block text-muted ms-4">Nadpisy, odstavce, seznamy, odkazy</small>
 						</a>
 					</li>
 					<li>
@@ -107,8 +108,6 @@
 				</ul>
 			</div>
 		</div>
-
-		{var $rootComponents = $page->getRootComponents()}
 
 		{foreach $rootComponents as $component}
 			{varType App\Entity\PageComponent $component}

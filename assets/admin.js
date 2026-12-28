@@ -10,8 +10,12 @@ import netteForms from 'nette-forms';
 import {initRichText} from './admin/richtext.js';
 import {initImageUploads} from './admin/image-upload.js';
 import {initMasonry} from './admin/masonry.js';
+import {initColumnWidths} from './admin/columns.js';
+import {initComponentOrder} from './admin/component-order.js';
 
 netteForms.initOnLoad();
 initRichText();
 initImageUploads();
 initMasonry();
+initColumnWidths();
+initComponentOrder();

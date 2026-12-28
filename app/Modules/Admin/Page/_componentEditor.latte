@@ -95,6 +95,79 @@
 	</div>
 {/define}
 
+{* Type icon (a tile's photo) + name of a component — the card header and the order list share it. *}
+{define componentTitle, App\Entity\PageComponent $component}
+	{if $component->getType() === 'hero'}
+		<i class="bi bi-image text-type-hero"></i>
+		<span class="fw-semibold">Hero sekce</span>
+	{elseif $component->getType() === 'text_block'}
+		<i class="bi bi-text-paragraph text-type-text_block"></i>
+		<span class="fw-semibold">Text</span>
+	{elseif $component->getType() === 'image'}
+		<i class="bi bi-card-image text-type-image"></i>
+		<span class="fw-semibold">Obrázek</span>
+	{elseif $component->getType() === 'columns'}
+		<i class="bi bi-layout-three-columns text-type-columns"></i>
+		<span class="fw-semibold">Sloupce</span>
+	{elseif $component->getType() === 'masonry'}
+		<i class="bi bi-grid-3x3-gap-fill text-type-masonry"></i>
+		<span class="fw-semibold">Masonry</span>
+	{elseif $component->getType() === 'masonry_item'}
+		{var $tileImage = trim($component->getContent()['main_image_url'] ?? '')}
+		<img n:if="$tileImage !== ''" src="{$tileImage}" alt="" class="image-upload-preview">
+		<i n:if="$tileImage === ''" class="bi bi-image text-type-masonry"></i>
+		<span class="fw-semibold">Dlaždice</span>
+		{var $tileHeading = trim($component->getContent()['heading'] ?? '')}
+		<span n:if="$tileHeading !== ''" class="text-muted small text-truncate" style="max-width: 16rem">{$tileHeading}</span>
+	{elseif $component->getType() === 'cta'}
+		<i class="bi bi-megaphone text-type-cta"></i>
+		<span class="fw-semibold">CTA blok</span>
+	{elseif $component->getType() === 'contact_form'}
+		<i class="bi bi-envelope-paper text-type-contact_form"></i>
+		<span class="fw-semibold">Kontaktní formulář</span>
+	{elseif $component->getType() === 'contact_info'}
+		<i class="bi bi-person-lines-fill text-type-contact_info"></i>
+		<span class="fw-semibold">Kontaktní údaje</span>
+	{else}
+		<i class="bi bi-puzzle text-muted"></i>
+		<span class="fw-semibold">{$component->getType()}</span>
+	{/if}
+{/define}
+
+{*
+ * Drag & drop order of one sibling group (component-order.js): a compact list of the page's blocks, or with
+ * $tiles a grid of thumbnails laid out like the masonry on the site. Saves right after a drop and moves the
+ * matching #component-<id> card along, so nothing typed into the forms gets lost.
+ *}
+{define componentOrder, array $components, string $endpoint, bool $tiles = false}
+	<div class="card shadow-sm" data-component-order data-endpoint="{$endpoint}">
+		<div class="card-header d-flex align-items-center justify-content-between gap-2">
+			<span class="fw-semibold"><i class="bi bi-arrows-move me-1"></i>Pořadí {$tiles ? 'dlaždic' : 'bloků'}</span>
+			<span class="small text-muted" role="status" data-order-status>přetáhněte myší</span>
+		</div>
+		<div n:class="$tiles ? component-order-tiles : component-order-list" data-order-items>
+			{foreach $components as $component}
+				{var $content = $component->getContent()}
+				<a href="#component-{$component->getId()}" draggable="false" data-id="{$component->getId()}"
+				   n:class="$tiles ? component-order-tile : component-order-row, !$component->isVisible() ? component-order-hidden">
+					{if $tiles}
+						{var $image = trim($content['main_image_url'] ?? '')}
+						{var $label = trim($content['heading'] ?? '') ?: (trim($content['main_image_alt'] ?? '') ?: 'Dlaždice')}
+						<img n:if="$image !== ''" src="{$image|thumb}" alt="{$label}" title="{$label}" draggable="false">
+						<i n:if="$image === ''" class="bi bi-image" title="{$label}"></i>
+					{else}
+						<i class="bi bi-grip-vertical text-muted"></i>
+						{include componentTitle, component: $component}
+						{var $summary = ($content['heading'] ?? '') ?: (($content['content'] ?? '') ?: ($content['alt'] ?? ''))}
+						<span class="text-muted text-truncate">{str_replace('<', ' <', $summary)|stripHtml|trim|truncate:60}</span>
+					{/if}
+					<i n:if="!$component->isVisible()" class="bi bi-eye-slash" title="Skrytá"></i>
+				</a>
+			{/foreach}
+		</div>
+	</div>
+{/define}
+
 {*
  * Card header content: type icon + name, hidden badge, move arrows, delete.
  * $horizontal switches the arrow icons/titles for side-by-side lists (columns screen);
@@ -103,45 +176,8 @@
 {define componentHeader, App\Entity\PageComponent $component, bool $first = false, bool $last = false, ?int $counter = null, bool $horizontal = false}
 	{var int $componentId = $component->getId()}
 	<div class="d-flex align-items-center gap-2">
-		{if $component->getType() === 'hero'}
-			<i class="bi bi-image text-type-hero"></i>
-			<span class="fw-semibold">Hero sekce</span>
-		{elseif $component->getType() === 'heading'}
-			<i class="bi bi-type-h2 text-type-heading"></i>
-			<span class="fw-semibold">Nadpis</span>
-		{elseif $component->getType() === 'text_block'}
-			<i class="bi bi-text-paragraph text-type-text_block"></i>
-			<span class="fw-semibold">Textový blok</span>
-		{elseif $component->getType() === 'image'}
-			<i class="bi bi-card-image text-type-image"></i>
-			<span class="fw-semibold">Obrázek</span>
-		{elseif $component->getType() === 'columns'}
-			<i class="bi bi-layout-three-columns text-type-columns"></i>
-			<span class="fw-semibold">Sloupce</span>
-		{elseif $component->getType() === 'masonry'}
-			<i class="bi bi-grid-3x3-gap-fill text-type-masonry"></i>
-			<span class="fw-semibold">Masonry</span>
-		{elseif $component->getType() === 'masonry_item'}
-			{var $tileImage = trim($component->getContent()['main_image_url'] ?? '')}
-			<img n:if="$tileImage !== ''" src="{$tileImage}" alt="" class="image-upload-preview">
-			<i n:if="$tileImage === ''" class="bi bi-image text-type-masonry"></i>
-			<span class="fw-semibold">Dlaždice</span>
-			{var $tileHeading = trim($component->getContent()['heading'] ?? '')}
-			<span n:if="$tileHeading !== ''" class="text-muted small text-truncate" style="max-width: 16rem">{$tileHeading}</span>
-		{elseif $component->getType() === 'cta'}
-			<i class="bi bi-megaphone text-type-cta"></i>
-			<span class="fw-semibold">CTA blok</span>
-		{elseif $component->getType() === 'contact_form'}
-			<i class="bi bi-envelope-paper text-type-contact_form"></i>
-			<span class="fw-semibold">Kontaktní formulář</span>
-		{elseif $component->getType() === 'contact_info'}
-			<i class="bi bi-person-lines-fill text-type-contact_info"></i>
-			<span class="fw-semibold">Kontaktní údaje</span>
-		{else}
-			<i class="bi bi-puzzle text-muted"></i>
-			<span class="fw-semibold">{$component->getType()}</span>
-		{/if}
-		<span n:if="$counter !== null" class="badge bg-light text-muted border small">#{$counter}</span>
+		{include componentTitle, component: $component}
+		<span n:if="$counter !== null" class="badge bg-light text-muted border small" data-counter>#{$counter}</span>
 	</div>
 	<div class="d-flex align-items-center gap-2">
 		{if !$component->isVisible()}
@@ -150,12 +186,12 @@
 			</span>
 		{/if}
 		<div class="btn-group">
-			<a n:href="moveComponent! componentId => $componentId, direction => 'up'"
+			<a n:href="moveComponent! componentId => $componentId, direction => 'up'" data-move="up"
 			   class="btn btn-outline-secondary btn-sm {if $first}disabled{/if}"
 			   title="{$horizontal ? 'Posunout doleva' : 'Posunout nahoru'}">
 				<i class="bi {$horizontal ? 'bi-arrow-left' : 'bi-arrow-up'}"></i>
 			</a>
-			<a n:href="moveComponent! componentId => $componentId, direction => 'down'"
+			<a n:href="moveComponent! componentId => $componentId, direction => 'down'" data-move="down"
 			   class="btn btn-outline-secondary btn-sm {if $last}disabled{/if}"
 			   title="{$horizontal ? 'Posunout doprava' : 'Posunout dolů'}">
 				<i class="bi {$horizontal ? 'bi-arrow-right' : 'bi-arrow-down'}"></i>
@@ -209,36 +245,11 @@
 				label: 'Obrázek na pozadí (nepovinný)',
 				hint: 'S obrázkem se hero vykreslí s tmavým překrytím a bílým textem.'}
 
-		{elseif $component->getType() === 'heading'}
-			<div class="mb-3">
-				<label for="cmp-{$componentId}-text" class="form-label fw-semibold">Text nadpisu</label>
-				<input type="text" id="cmp-{$componentId}-text" name="text" class="form-control form-control-lg"
-				       value="{$componentContent['text'] ?? ''}" placeholder="Nadpis sekce…">
-			</div>
-			<div class="row g-3 mb-3">
-				<div class="col-sm-6">
-					<label for="cmp-{$componentId}-level" class="form-label">Úroveň</label>
-					<select id="cmp-{$componentId}-level" name="level" class="form-select">
-						{foreach \App\Modules\Admin\Page\PagePresenter::HEADING_LEVELS as $val => $label}
-							<option value="{$val}" {if ($componentContent['level'] ?? 'h2') === $val}selected{/if}>{$label}</option>
-						{/foreach}
-					</select>
-				</div>
-				<div class="col-sm-6">
-					<label for="cmp-{$componentId}-align" class="form-label">Zarovnání</label>
-					<select id="cmp-{$componentId}-align" name="align" class="form-select">
-						{foreach \App\Modules\Admin\Page\PagePresenter::HEADING_ALIGNMENTS as $val => $label}
-							<option value="{$val}" {if ($componentContent['align'] ?? 'start') === $val}selected{/if}>{$label}</option>
-						{/foreach}
-					</select>
-				</div>
-			</div>
-
 		{elseif $component->getType() === 'text_block'}
 			<div class="mb-3">
 				<label for="cmp-{$componentId}-content" class="form-label fw-semibold">Obsah</label>
 				<textarea id="cmp-{$componentId}-content" name="content" class="form-control" rows="6"
-				          data-richtext placeholder="Text odstavce…">{$componentContent['content'] ?? ''}</textarea>
+				          data-richtext placeholder="Nadpis, odstavce, seznamy…">{$componentContent['content'] ?? ''}</textarea>
 			</div>
 
 		{elseif $component->getType() === 'image'}
@@ -432,17 +443,11 @@
 				</div>
 			</div>
 			<div class="row g-3 mb-3">
-				<div class="col-sm-6">
+				<div class="col-12">
 					<label for="cmp-{$componentId}-social" class="form-label">Sociální sítě</label>
 					<textarea id="cmp-{$componentId}-social" name="social" class="form-control font-monospace" rows="3"
 					          placeholder="Instagram | https://instagram.com/…&#10;Facebook | https://facebook.com/…">{$componentContent['social'] ?? ''}</textarea>
 					<div class="form-text">Jeden odkaz na řádek, <code>Název | URL</code>. Ikona se pozná podle adresy (Instagram, Facebook, LinkedIn, Behance, …).</div>
-				</div>
-				<div class="col-sm-6">
-					<label for="cmp-{$componentId}-links" class="form-label">Další odkazy (patička bloku)</label>
-					<textarea id="cmp-{$componentId}-links" name="links" class="form-control font-monospace" rows="3"
-					          placeholder="GDPR | /gdpr&#10;Zásady cookies | /cookies">{$componentContent['links'] ?? ''}</textarea>
-					<div class="form-text">Jeden odkaz na řádek, <code>Text | URL</code>.</div>
 				</div>
 			</div>
 

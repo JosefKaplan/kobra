@@ -9,10 +9,10 @@ use App\Entity\PageComponent;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
-class PageManager
+readonly class PageManager
 {
 	public function __construct(
-		private readonly EntityManagerInterface $em,
+		private EntityManagerInterface $em,
 	) {
 	}
 

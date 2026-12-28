@@ -6,12 +6,17 @@ namespace App\Models;
 
 use App\Entity\LoginLog;
 use DateTime;
+use DateTimeImmutable;
 use DateTimeInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Nette\Utils\Strings;
 
 class LoginLogManager
 {
+    /** Failed attempts from one IP address within LOCKOUT_MINUTES that block further ones from it. */
+    private const int MAX_FAILURES = 10;
+    public const int LOCKOUT_MINUTES = 15;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
     )
@@ -33,7 +38,15 @@ class LoginLogManager
         $this->em->flush();
     }
 
-    public function countFailuresSince(string $ipAddress, DateTimeInterface $since): int
+    /** Failed logins and registrations with a taken name count together: both are ways to guess accounts. */
+    public function isLockedOut(string $ipAddress): bool
+    {
+        $since = new DateTimeImmutable('-' . self::LOCKOUT_MINUTES . ' minutes');
+
+        return $this->countFailuresSince($ipAddress, $since) >= self::MAX_FAILURES;
+    }
+
+    private function countFailuresSince(string $ipAddress, DateTimeInterface $since): int
     {
         return (int) $this->em->createQueryBuilder()
             ->select('COUNT(l.id)')

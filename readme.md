@@ -29,14 +29,16 @@ git clone <URL_REPOZITÁŘE>
 cd <nazev-slozky>
 docker compose up -d --build                  # poprvé sestaví image s PHP 8.5 (pár minut)
 docker compose exec app composer install
+cp config/local.neon.example config/local.neon # nastavení tohoto stroje, není v gitu
+docker compose exec app php bin/console app:hash-password   # zeptá se na heslo a vypíše hash
 docker compose exec app php bin/console migrations:migrate --no-interaction
 npm install
 npm run build                                 # sestaví CSS/JS do www/assets/ (složka není v gitu)
 ```
 
 Aplikace běží na **http://localhost:8000**. Apache v kontejneru čte `www/.htaccess` stejně jako hosting. Migrace založí
-tabulky a obsah webu. Přihlásíš se jako `admin` / `Admin123`: to je hlavní admin z `config/docker.neon`, který platí
-jen v Dockeru (na serveru je jiný, viz DEPLOYMENT.md §3.2). Obrázky obsahu v gitu nejsou, do `www/uploads/` je
+tabulky a obsah webu, ale žádný účet. Přihlašuje se hlavní admin z `config/local.neon`: odkomentuj tam `rootAdmin`,
+vyplň jméno a e-mail a vlož vypsaný hash. Do gitu se tak heslo ani hash nedostane. Obrázky obsahu v gitu nejsou, do `www/uploads/` je
 potřeba je nakopírovat zvlášť.
 
 ### 2. Každodenní práce
@@ -219,7 +221,7 @@ Migrace žádný účet nezakládají. Jediný účet, který existuje vždy, je
 
 | Kde              | Uživatel | Heslo                                  |
 |------------------|----------|----------------------------------------|
-| lokální Docker   | `admin`  | `Admin123` (z `config/docker.neon`)    |
+| lokálně          | z `config/local.neon` | hash z `php bin/console app:hash-password` |
 | server           | z `config/local.neon` na serveru | hash z `php bin/console app:hash-password` |
 
 Ostatní se registrují na `/auth/register`. Registrace je jen žádost: přihlásit se jde, až ji admin schválí

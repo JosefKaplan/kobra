@@ -40,6 +40,28 @@ $wide-width: calc(100vw - 2 * (#{$panel-inset} + #{$wide-gutter}));
   width: auto;
 }
 
+// thin gray line icons shared by the book view and the phone menu
+@mixin line-icon-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: $book-control;
+  line-height: 0;
+  transition: color .15s ease;
+
+  &:hover,
+  &:focus-visible {
+    color: $book-control-hover;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+  }
+}
+
+$phone-logo-height: 60px;
+
 .site-header {
   padding: 4.5rem 0 1rem;
 }
@@ -49,7 +71,8 @@ $wide-width: calc(100vw - 2 * (#{$panel-inset} + #{$wide-gutter}));
   margin-inline: auto;
   display: flex;
   align-items: center;
-  gap: 4.5rem;
+  justify-content: space-between;
+  gap: 2rem;
 }
 
 .site-header-brand {
@@ -62,16 +85,40 @@ $wide-width: calc(100vw - 2 * (#{$panel-inset} + #{$wide-gutter}));
 
   img {
     display: block;
-    height: 58px;
+    height: 94px;
     width: auto;
   }
 }
 
+.kobra-logo {
+  display: block;
+  height: 84px;
+  width: auto;
+  overflow: visible;
+  fill: currentColor;
+
+  // the stroke exists only while it is being drawn; the glyph is the logo itself
+  &-stroke {
+    display: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+  }
+
+  &.is-playing &-stroke {
+    display: inline;
+  }
+}
+
 .site-header-menu > ul {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  text-align: right;
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: .9375rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.25;
 
@@ -91,12 +138,90 @@ $wide-width: calc(100vw - 2 * (#{$panel-inset} + #{$wide-gutter}));
     padding-top: 2rem;
   }
 
-  .site-header-inner {
-    gap: 2rem;
+  .site-header-menu {
+    display: none;
   }
 
   .site-header-brand img {
-    height: 44px;
+    height: 68px;
+  }
+
+  .kobra-logo {
+    height: $phone-logo-height;
+  }
+}
+
+.site-menu-toggle,
+.site-menu-close {
+  @include line-icon-button;
+
+  svg {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    stroke-width: .8;
+  }
+}
+
+.site-menu-toggle {
+  @include media-breakpoint-up(md) {
+    display: none;
+  }
+}
+
+.site-menu {
+  .modal-content {
+    background: $book-bg;
+  }
+
+  // the X sits exactly where the hamburger was: panel inset + header padding + centred on the logo
+  .site-menu-frame {
+    position: relative;
+    width: $wide-width;
+    margin-inline: auto;
+    padding: calc(#{$panel-inset} + 8rem) 0 3rem;
+  }
+
+  .site-menu-close {
+    position: absolute;
+    top: calc(#{$panel-inset} + 2rem + (#{$phone-logo-height} - 2.25rem) / 2);
+    right: 0;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 2.25rem;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  ul ul {
+    font-size: 1.5rem;
+  }
+
+  a {
+    color: $site-header-link;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: $site-header-link-hover;
+    }
+  }
+
+  &.fade .modal-dialog {
+    transform: scale(.96);
+    transition: transform .3s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  &.show .modal-dialog {
+    transform: none;
   }
 }
 
@@ -202,40 +327,24 @@ $masonry-radius: 0;
     background: $book-bg;
   }
 
-  // same width as the grid behind it; the arrows sit at the bottom of the viewport
+  // same width as the grid behind it
   .book-frame {
-    // --book-h: height left for the photos between the close button and the arrow row;
-    // gallery columns scale with it, so main photo + gallery fit a normal-height screen
+    // --book-h: height left for the main photo between the close button and the arrow row
     --book-top: max(5rem, 12vh);
-    --book-h: calc(100vh - var(--book-top) - 5rem);
-    --book-col: min(18.6%, var(--book-h) * .25);
+    --book-h: calc(100vh - var(--book-top) - 4.5rem);
+    --book-col: min(11rem, 18.6%);
     position: relative;
     flex: 1 0 auto;
     width: $wide-width;
     margin-inline: auto;
-    padding: var(--book-top) 0 2rem;
+    padding: var(--book-top) 0 0;
     display: flex;
     flex-direction: column;
   }
 
   .book-close,
   .book-nav {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: $book-control;
-    line-height: 0;
-    transition: color .15s ease;
-
-    &:hover,
-    &:focus-visible {
-      color: $book-control-hover;
-    }
-
-    svg {
-      fill: none;
-      stroke: currentColor;
-    }
+    @include line-icon-button;
   }
 
   .book-close {
@@ -255,14 +364,13 @@ $masonry-radius: 0;
     flex: 1;
     display: flex;
     align-items: flex-start;
-    gap: .5rem;
+    gap: 2rem;
   }
 
-  // hugs the photo, so the gallery sits right next to it (as in the design); once gallery
-  // photos get swapped in, masonry.js pins --book-main-w so the gallery doesn't jump around
+  // takes all the width the gallery leaves, whatever photo is in it, so the gallery never moves;
+  // the photo is as big as fits this box and the screen height, so it's always seen whole
   .book-main {
-    flex: 0 1 auto;
-    width: var(--book-main-w, auto);
+    flex: 1 1 0;
     min-width: 0;
 
     img {
@@ -275,10 +383,7 @@ $masonry-radius: 0;
     }
   }
 
-  // as wide as the photo: without width 0 a long text would widen .book-main past it
   .book-caption {
-    width: 0;
-    min-width: 100%;
     margin-top: 1rem;
     font-size: .9375rem;
 
@@ -324,9 +429,15 @@ $masonry-radius: 0;
     }
   }
 
+  // stays at the bottom of the screen while a long gallery scrolls under it
   .book-navs {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
-    margin-top: 1.5rem;
+    margin-top: .5rem;
+    padding-block: 1rem;
+    background: $book-bg;
   }
 
   .book-nav svg {
@@ -342,7 +453,6 @@ $masonry-radius: 0;
   @include media-breakpoint-down(md) {
     .book-frame {
       --book-top: 5rem;
-      padding-bottom: 1.5rem;
     }
 
     .book-close {
@@ -356,6 +466,7 @@ $masonry-radius: 0;
 
     .book-body {
       flex-direction: column;
+      gap: .5rem;
     }
 
     .book-main,
@@ -515,9 +626,33 @@ a.footer-carousel-item {
   to { transform: translateX(calc(-100% / var(--carousel-copies, 2))); }
 }
 
+// fixed bar at the very bottom of every front page (copyright + GDPR), below the editable footer block
+.site-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  width: $wide-width;
+  margin-inline: auto;
+  padding: 1.25rem 0;
+  border-top: 1px solid $site-legal-line;
+  color: $site-legal-text;
+  font-size: .875rem;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: $site-legal-link-hover;
+    }
+  }
+}
+
 // "Kontaktní údaje" (contact_info): breaks out of the 900px article to the masonry grid's width like
 // .page-masonry — heading + big e-mail/phone links + social buttons on the left, white address and
-// company cards on the canvas on the right, legal links under a hairline at the bottom.
+// company cards on the canvas on the right.
 $contact-max-width: 1290px;
 
 .page-contact {
@@ -694,26 +829,6 @@ $contact-max-width: 1290px;
   font-size: .875rem;
 }
 
-.page-contact-legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1.5rem;
-  margin-top: 2.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid $contact-line;
-  font-size: .875rem;
-
-  a {
-    color: $contact-muted;
-    transition: color .15s ease;
-
-    &:hover,
-    &:focus-visible {
-      color: $contact-text;
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .page-contact *,
   .page-contact *::before {
@@ -744,9 +859,38 @@ $contact-max-width: 1290px;
   box-shadow: $box-shadow-sm;
 }
 
+// Column of a `columns` component: its share of the row (PageComponent::getColumnShares()); below md they stack.
+.page-column {
+  @include media-breakpoint-up(md) {
+    flex-grow: var(--column-share);
+    min-width: 0;
+  }
+}
+
 .rich-text {
   > :last-child {
     margin-bottom: 0 !important;
+  }
+
+  h2, h3, h4, h5 {
+    margin-bottom: .75rem;
+
+    &:not(:first-child) {
+      margin-top: 2rem;
+    }
+  }
+
+  // alignment classes written by the admin's editor (Quill)
+  .ql-align-center { text-align: center; }
+  .ql-align-right { text-align: right; }
+  .ql-align-justify { text-align: justify; }
+
+  // text colors from the same editor; a link inside colored text takes its color
+  @each $name, $color in $rich-text-colors {
+    .ql-color-#{$name},
+    .ql-color-#{$name} a {
+      color: $color;
+    }
   }
 
   ul, ol {

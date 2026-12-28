@@ -35,7 +35,6 @@ final class UploadBrowser
 
 	private const COMPONENT_LABELS = [
 		'hero' => 'hero sekce',
-		'heading' => 'nadpis',
 		'text_block' => 'text',
 		'image' => 'obrázek',
 		'columns' => 'sloupce',

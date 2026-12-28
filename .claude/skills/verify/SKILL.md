@@ -22,13 +22,15 @@ Templates recompile automatically in debug mode — no cache clearing needed aft
 
 Nette forms need the CSRF token and `_do` hidden fields, plus the session + `_nss` cookies (the `_nss` cookie satisfies the `isSameSite()` guard used by the component signal handlers):
 
+The account is the root admin from the gitignored `config/local.neon`; ask the user for the password and set `KOBRA_ADMIN`/`KOBRA_PASSWORD` in the shell.
+
 ```bash
 curl -s -c cookies.txt http://localhost:8000/auth/login -o login.html
 TOKEN=$(grep -o 'name="_token_" value="[^"]*' login.html | sed 's/.*value="//')
 DO=$(grep -o 'name="_do" value="[^"]*' login.html | sed 's/.*value="//')
 curl -s -b cookies.txt -c cookies.txt http://localhost:8000/auth/login \
   --data-urlencode "_token_=$TOKEN" --data-urlencode "_do=$DO" \
-  --data-urlencode "userName=admin" --data-urlencode "password=Admin123" \
+  --data-urlencode "userName=$KOBRA_ADMIN" --data-urlencode "password=$KOBRA_PASSWORD" \
   --data-urlencode "_submit=x"     # expect 303 -> /admin/
 ```
 

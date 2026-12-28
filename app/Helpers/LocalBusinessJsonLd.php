@@ -55,7 +55,7 @@ final class LocalBusinessJsonLd
 	 */
 	private static function postalAddress(string $address): ?array
 	{
-		$lines = (preg_split('~\R~', $address) ?: [])
+		$lines = (preg_split('~\R~u', $address) ?: [])
 			|> (fn (array $lines): array => array_map(trim(...), $lines))
 			|> (fn (array $lines): array => array_filter($lines, fn (string $line): bool => $line !== ''))
 			|> array_values(...);
@@ -64,7 +64,7 @@ final class LocalBusinessJsonLd
 		}
 
 		foreach ($lines as $index => $line) {
-			if (preg_match('~^(\d{3} ?\d{2})\s+(.+)$~', $line, $match)) {
+			if (preg_match('~^(\d{3} ?\d{2})\s+(.+)$~u', $line, $match)) {
 				$country = implode(', ', array_slice($lines, $index + 1));
 				return array_filter([
 					'@type' => 'PostalAddress',

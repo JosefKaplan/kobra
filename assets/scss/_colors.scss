@@ -56,6 +56,10 @@ $contact-accent-soft: rgba($contact-accent, .12);
 $contact-card-bg: $white;
 $contact-line: #dcdcde;
 
+$site-legal-text: $contact-muted;
+$site-legal-link-hover: $contact-text;
+$site-legal-line: $contact-line;
+
 $hero-accent: #4f46e5;
 $hero-bg-from: rgba($hero-accent, .1);
 $hero-bg-to: rgba($hero-accent, .02);
@@ -66,6 +70,21 @@ $hero-cover-overlay-to: rgba($black, .7);
 $cta-bg: $white;
 $cta-border: $border-color;
 $blockquote-border: $border-color;
+
+// Text colors offered by the rich-text editor, saved as `ql-color-<name>` classes. The names must match TEXT_COLORS in
+// assets/admin/richtext.js and RichTextSanitizer::TEXT_COLORS. All are readable (contrast ≥ 4.5) on $canvas-bg.
+$rich-text-black: #231f20; // the front's $body-color; the admin overrides that one
+$rich-text-colors: (
+  'black100': $rich-text-black,
+  'black90': rgba($rich-text-black, .9),
+  'black80': rgba($rich-text-black, .8),
+  'black70': rgba($rich-text-black, .7),
+  'violet': #625ca8,
+  'raspberry': #a13f5c,
+  'terracotta': #a15936,
+  'olive': #5f6b2a,
+  'teal': #2f6f73,
+);
 
 // Admin sidebar / topbar
 $sidebar-bg: #1f2618;
@@ -84,11 +103,15 @@ $type-hero: #828a2e;
 $type-cta: #419130;
 $type-contact-form: #309169;
 $type-contact-info: #6b6a3a;
-$type-heading: #367da1;
 $type-text-block: #3e36a1;
 $type-columns: #8f36a1;
+$columns-preview-bg: rgba($type-columns, .12); // admin: preview of the column widths
 $type-masonry: #a13662;
 $masonry-moved-bg: rgba($type-masonry, .15); // admin: flash behind a gallery row moved by arrow
+
+$order-hover-bg: #eef0e0; // admin: drag & drop order list
+$order-placeholder-bg: #e4ebc6;
+$order-tile-bg: #d5d8c8;
 
 // Image upload
 $dropzone-hover-bg: #f0f2e3;

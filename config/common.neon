@@ -16,7 +16,7 @@ parameters:
 		serverVersion: '10.11.11-MariaDB'
 
 	# The root admin (App\Core\Security\RootAdmin): always an active admin, password checked only against this hash,
-	# not editable in the admin. Set it in config/local.neon on the server; the hash comes from
+	# not editable in the admin. Set it in config/local.neon, locally and on the server; the hash comes from
 	# `php bin/console app:hash-password`. Without a username there is none — and on an empty database nobody can log in.
 	rootAdmin:
 		username: ''

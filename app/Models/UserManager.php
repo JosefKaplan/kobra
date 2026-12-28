@@ -64,14 +64,16 @@ class UserManager
 	/**
 	 * The root admin's own users row, created on their first login and put back on every one: an active, approved admin
 	 * whose password column matches nothing (a renamed or rotated root admin leaves no usable old password behind).
-	 * The row exists because the audit columns (created_by…) refer to users. Null when another account has the
-	 * root admin's e-mail: flushing would hit the unique key.
+	 * The row exists because the audit columns (created_by…) refer to users. A root admin renamed in the config keeps
+	 * their row, found by the e-mail. Null when another account has the root admin's e-mail: flushing would hit the unique key.
 	 */
 	public function syncRootAdmin(): ?User
 	{
-		$user = $this->findByUsername($this->rootAdmin->username)
-			?? (new User())->setFirstName('Hlavní')->setLastName('administrátor')->setPhone('');
 		$sameEmail = $this->em->getRepository(User::class)->findOneBy(['email' => $this->rootAdmin->email]);
+		$renamedRootAdmin = $sameEmail?->getPassword() === self::NO_PASSWORD ? $sameEmail : null;
+		$user = $this->findByUsername($this->rootAdmin->username)
+			?? $renamedRootAdmin
+			?? (new User())->setFirstName('Hlavní')->setLastName('administrátor')->setPhone('');
 		if ($sameEmail !== null && $sameEmail !== $user) {
 			return null;
 		}

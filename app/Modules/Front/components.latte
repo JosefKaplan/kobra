@@ -23,14 +23,8 @@
 			</div>
 		</section>
 
-	{case 'heading'}
-		{var $headingText = trim($componentContent['text'] ?? '')}
-		{var $headingId = $headingText !== '' ? ($componentContent['text']|webalize) : null}
-		<h2 n:tag="$componentContent['level'] ?? 'h2'" n:attr="id: $headingId, style: $spacingStyle"
-		    n:class="!$isColumn ? 'mt-5', mb-3, 'text-' . ($componentContent['align'] ?? 'start')">{$componentContent['text'] ?? ''}</h2>
-
 	{case 'text_block'}
-		<div class="mb-4 rich-text" n:attr="style: $spacingStyle">{($componentContent['content'] ?? '')|noescape}</div>
+		<div class="mb-4 rich-text" n:attr="style: $spacingStyle">{\App\Helpers\HeadingAnchors::addTo($componentContent['content'] ?? '')|noescape}</div>
 
 	{case 'image'}
 		{var $imageUrl = trim($componentContent['url'] ?? '')}
@@ -64,9 +58,10 @@
 
 	{case 'columns'}
 		<div class="row g-4 mb-4" n:attr="style: $spacingStyle">
+			{var $columnShares = $component->getColumnShares()}
 			{foreach $component->getOrderedChildren() as $child}
 				{continueIf !$child->isVisible()}
-				<div class="col-md">
+				<div class="col-md page-column" style="--column-share: {$columnShares[$child->getId()]}">
 					{include renderComponent, component: $child}
 				</div>
 			{/foreach}
@@ -116,7 +111,6 @@
 		]))}
 		{var $register = trim($componentContent['register'] ?? '')}
 		{var $socialLinks = App\Helpers\LinkList::parse($componentContent['social'] ?? '')}
-		{var $legalLinks = App\Helpers\LinkList::parse($componentContent['links'] ?? '')}
 		{* as wide as the masonry grid: big e-mail/phone links on the left, address + company cards on the right *}
 		<section class="page-contact mb-4" n:attr="style: $spacingStyle">
 			<div class="row g-4 g-lg-5">
@@ -167,9 +161,6 @@
 					</div>
 				</div>
 			</div>
-			<nav n:if="count($legalLinks)" class="page-contact-legal" aria-label="Právní informace">
-				<a n:foreach="$legalLinks as $link" href="{$link['url']}">{$link['label']}</a>
-			</nav>
 		</section>
 
 	{default}
@@ -218,10 +209,10 @@
 						</div>
 					</div>
 					<div n:if="$prev !== $component" class="book-navs">
-						<button type="button" class="book-nav book-nav-prev" data-masonry-nav="#masonry-item-{$prev->getId()}" aria-label="Předchozí">
+						<button type="button" class="book-nav book-nav-prev" data-masonry-nav="#masonry-item-{$prev->getId()}" aria-label="Předchozí galerie">
 							<svg viewBox="0 0 16 28" aria-hidden="true"><path d="M14 2 2 14l12 12"/></svg>
 						</button>
-						<button type="button" class="book-nav book-nav-next" data-masonry-nav="#masonry-item-{$next->getId()}" aria-label="Další">
+						<button type="button" class="book-nav book-nav-next" data-masonry-nav="#masonry-item-{$next->getId()}" aria-label="Další galerie">
 							<svg viewBox="0 0 16 28" aria-hidden="true"><path d="m2 2 12 12L2 26"/></svg>
 						</button>
 					</div>

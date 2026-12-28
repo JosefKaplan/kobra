@@ -49,6 +49,11 @@
 					value: $logo,
 					label: 'Logo (nepovinné)',
 					hint: 'Zobrazí se místo textové značky. Ideálně PNG nebo WebP s průhledným pozadím.'}
+				<div class="mb-3 form-check">
+					{input logoAnimated:}
+					{label logoAnimated: /}
+					<div class="form-text">{$form['logoAnimated']->getOption('description')}</div>
+				</div>
 				<div class="mb-3">
 					{label content /}
 					{input content}

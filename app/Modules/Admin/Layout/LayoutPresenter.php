@@ -100,6 +100,7 @@ class LayoutPresenter extends BasePresenter
 		];
 		if ($block->getType() === LayoutBlock::TYPE_NAV) {
 			$defaults['style'] = $block->getStyle();
+			$defaults['logoAnimated'] = $block->hasAnimatedLogo();
 			$defaults['brand'] = $content['brand'] ?? '';
 			$defaults['menus'] = array_map(fn ($menu) => $menu->getId(), $block->getMenus());
 		}
@@ -125,12 +126,14 @@ class LayoutPresenter extends BasePresenter
 				->setHtmlAttribute('data-richtext');
 		} else {
 			$form->addSelect('style', 'Vzhled', [
-				LayoutBlock::STYLE_STUDIO => 'Logo s menu pod sebou',
+				LayoutBlock::STYLE_STUDIO => 'Logo vlevo, menu vpravo',
 				LayoutBlock::STYLE_NAVBAR => 'Klasická lišta',
 			])->setDefaultValue(LayoutBlock::STYLE_STUDIO);
 			$form->addText('brand', 'Značka v navigaci')
 				->setHtmlAttribute('placeholder', 'Kobra')
 				->setOption('description', 'Odkaz na úvod vlevo. S nahraným logem slouží jako jeho alternativní text, bez loga se zobrazí jako text. Prázdné = „Kobra“.');
+			$form->addCheckbox('logoAnimated', 'Animované logo Kobra')
+				->setOption('description', 'Na webu se místo nahraného loga nakreslí animované. Nahrané logo dál používají vyhledávače.');
 			$form->addTextArea('content', 'Odkazy')
 				->setHtmlAttribute('rows', 6)
 				->setHtmlAttribute('class', 'font-monospace')
@@ -173,6 +176,7 @@ class LayoutPresenter extends BasePresenter
 				'brand'    => trim($data->brand ?? ''),
 				// rendered by the shared imageUploadField widget, not a Nette control — read from the raw POST
 				'logo_url' => $this->processPostedData(self::trimmedString(), $this->getHttpRequest()->getPost('logo_url') ?? ''),
+				'logo_animated' => $data->logoAnimated,
 				'links'    => $data->content,
 			]
 			: [

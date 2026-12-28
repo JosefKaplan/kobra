@@ -15,7 +15,7 @@ use LogicException;
  * A reusable navbar or footer, configured centrally in the admin (Admin:Layout)
  * and assigned to pages via Page::$navBlock / Page::$footerBlock dropdowns.
  *
- * Content keys by type: `nav` → ['style' => STYLE_*, 'brand' => string, 'logo_url' => string, 'links' => "Text | URL\n…"],
+ * Content keys by type: `nav` → ['style' => STYLE_*, 'brand' => string, 'logo_url' => string, 'logo_animated' => bool, 'links' => "Text | URL\n…"],
  * `footer` → ['text' => sanitized HTML, 'carousel' => [['image_url' => …, 'alt' => …, 'link_url' => …], …]]
  * (the carousel is an endless image marquee rendered above the text — see Front/@layout.latte).
  */
@@ -29,7 +29,7 @@ class LayoutBlock
     public const TYPE_FOOTER = 'footer';
     public const TYPES = [self::TYPE_NAV, self::TYPE_FOOTER];
 
-    /** Nav block look: classic Bootstrap navbar, or logo + small vertical link list ("studio"). */
+    /** Nav block look: classic Bootstrap navbar, or logo on the left, links on the right ("studio"). */
     public const STYLE_NAVBAR = 'navbar';
     public const STYLE_STUDIO = 'studio';
     public const STYLES = [self::STYLE_NAVBAR, self::STYLE_STUDIO];
@@ -110,6 +110,12 @@ class LayoutBlock
     {
         $style = $this->content['style'] ?? null;
         return in_array($style, self::STYLES, true) ? $style : self::STYLE_NAVBAR;
+    }
+
+    /** Shows Kobra's animated logo (Front/_kobraLogo.latte) in place of the uploaded one. */
+    public function hasAnimatedLogo(): bool
+    {
+        return (bool) ($this->content['logo_animated'] ?? false);
     }
 
     /** @return list<array{label: string, url: string}> */

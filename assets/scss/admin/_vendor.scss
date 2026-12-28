@@ -26,6 +26,57 @@ body {
     }
   }
 
+  // Czech names in the text editor's paragraph/heading select
+  .ql-snow .ql-picker.ql-header {
+    width: 9.5rem;
+
+    .ql-picker-label,
+    .ql-picker-item {
+      &::before { content: 'Odstavec'; }
+      &[data-value='2']::before { content: 'Nadpis (H2)'; }
+      &[data-value='3']::before { content: 'Podnadpis (H3)'; }
+      &[data-value='4']::before { content: 'Menší nadpis (H4)'; }
+      &[data-value='5']::before { content: 'Malý nadpis (H5)'; }
+    }
+  }
+
+  // Text color picker: two rows of five swatches, the first one ("default") crossed out
+  .ql-snow .ql-picker.ql-color {
+    .ql-picker-options {
+      width: 142px;
+    }
+
+    .ql-picker-item {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+
+      &:not([data-value]) {
+        background: linear-gradient(to top right, transparent 46%, $danger 46%, $danger 54%, transparent 54%) $white;
+        border-color: $border-color;
+      }
+    }
+
+    // !important: Quill also puts the name into an inline style, where 'violet', 'olive' and 'teal' are CSS colors
+    @each $name, $color in $rich-text-colors {
+      .ql-picker-item[data-value='#{$name}'] {
+        background-color: $color !important;
+      }
+
+      .ql-picker-label[data-value='#{$name}'] .ql-color-label {
+        stroke: $color !important;
+        opacity: 1;
+      }
+    }
+  }
+
+  @each $name, $color in $rich-text-colors {
+    .ql-editor .ql-color-#{$name},
+    .ql-editor .ql-color-#{$name} a {
+      color: $color;
+    }
+  }
+
   .datepicker-cell.selected,
   .datepicker-cell.selected:hover {
     background-color: $widget-accent;

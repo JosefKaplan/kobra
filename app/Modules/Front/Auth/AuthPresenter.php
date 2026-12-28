@@ -2,9 +2,11 @@
 
 namespace App\Modules\Front\Auth;
 
+use App\Core\Security\Authenticator;
 use App\Modules\Front\BasePresenter;
 use Nette\Application\UI\Form;
 use App\Helpers\FormHelper;
+use App\Models\LoginLogManager;
 
 class AuthPresenter extends BasePresenter
 {
@@ -13,6 +15,9 @@ class AuthPresenter extends BasePresenter
 
 	#[\Nette\DI\Attributes\Inject]
 	public \App\Models\UserManager $userManager;
+
+	#[\Nette\DI\Attributes\Inject]
+	public LoginLogManager $loginLogManager;
 
 	#[\Nette\DI\Attributes\Inject]
 	public \App\Modules\Front\FormFactory\FormFactory $formFactory;
@@ -28,13 +33,10 @@ class AuthPresenter extends BasePresenter
 	public function onLoginFormSuccess(Form $form, \stdClass $data): void
 	{
 		try {
-			if ($data->remember) {
-				$this->getUser()->setExpiration('14 days');
-			} else {
-				$this->getUser()->setExpiration('1 hour');
-			}
-
+			$expiration = $data->remember ? Authenticator::EXPIRATION_REMEMBER : Authenticator::EXPIRATION_DEFAULT;
+			$this->getUser()->setExpiration($expiration);
 			$this->getUser()->login($data->userName, $data->password);
+			$this->getSession(Authenticator::SESSION_SECTION)->set('expiration', $expiration);
 
 			$this->flashMessage(FormHelper::FLASH_LOGIN_SUCCESS, 'success');
 			$this->redirect(':Admin:User:default');
@@ -61,7 +63,15 @@ class AuthPresenter extends BasePresenter
 			return;
 		}
 
+		$ip = $this->getHttpRequest()->getRemoteAddress() ?? 'unknown';
+		if ($this->loginLogManager->isLockedOut($ip)) {
+			$form->addError(sprintf(FormHelper::ERR_LOCKED_OUT, LoginLogManager::LOCKOUT_MINUTES));
+			return;
+		}
+
 		if ($this->userManager->isDuplicate($data->userName, $data->email)) {
+			// the answer tells which accounts exist, so it counts towards the lockout
+			$this->loginLogManager->logAttempt($data->userName, false, $ip, $this->getHttpRequest()->getHeader('User-Agent') ?? 'unknown');
 			$form->addError(FormHelper::ERR_DUPLICATE_USER);
 			return;
 		}

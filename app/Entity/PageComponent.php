@@ -27,6 +27,18 @@ class PageComponent
         'xl'   => ['label' => 'Extra velká', 'css' => '6rem'],
     ];
 
+    /** Fixed widths a column of a `columns` container can have, in twelfths of the row (value => the editor's label). */
+    public const COLUMN_WIDTHS = [
+        3 => 'Čtvrtina (25 %)',
+        4 => 'Třetina (33 %)',
+        6 => 'Polovina (50 %)',
+        8 => 'Dvě třetiny (67 %)',
+        9 => 'Tři čtvrtiny (75 %)',
+    ];
+    public const COLUMN_GRID_SIZE = 12;
+    /** The least a column without a fixed width gets, in twelfths. */
+    public const COLUMN_MIN_COMPUTED = 2;
+
     /** Container types whose children are listed by descending sortOrder (see isNewestFirst()). */
     public const NEWEST_FIRST_TYPES = ['masonry'];
 
@@ -69,6 +81,10 @@ class PageComponent
     /** Override of the type's built-in bottom margin; null = use the type default. One of self::SPACING_OPTIONS. */
     #[ORM\Column(name: 'spacing_bottom', type: 'string', length: 10, nullable: true)]
     private ?string $spacingBottom = null;
+
+    /** Width of this component as a column of its `columns` parent; null = computed from the others. One of self::COLUMN_WIDTHS. */
+    #[ORM\Column(name: 'column_width', type: 'smallint', nullable: true)]
+    private ?int $columnWidth = null;
 
     public function __construct()
     {
@@ -114,6 +130,30 @@ class PageComponent
         $children = $this->children->getValues();
 
         return $this->isNewestFirst() ? array_reverse($children) : $children;
+    }
+
+    /**
+     * Shares of the row its visible columns take: a fixed width is its twelfths, the rest is split evenly among the
+     * others. They needn't add up to 12 (a column with a computed width was deleted or hidden, one was added next to
+     * a full row) — the row is always filled in their proportion. All are multiplied by the number of computed columns
+     * to stay whole numbers: Latte escapes a decimal point in a style attribute, which makes the CSS value invalid.
+     *
+     * @return array<int, int> child ID => share
+     */
+    public function getColumnShares(): array
+    {
+        $columns = array_filter($this->getOrderedChildren(), fn (PageComponent $column): bool => $column->isVisible());
+        $fixedWidths = array_filter(array_map(fn (PageComponent $column): ?int => $column->getColumnWidth(), $columns));
+        $scale = max(1, count($columns) - count($fixedWidths));
+        $computedShare = max(self::COLUMN_MIN_COMPUTED * $scale, self::COLUMN_GRID_SIZE - array_sum($fixedWidths));
+
+        $shares = [];
+        foreach ($columns as $column) {
+            $width = $column->getColumnWidth();
+            $shares[$column->getId()] = $width === null ? $computedShare : $width * $scale;
+        }
+
+        return $shares;
     }
 
     /** Container listing its children newest (highest sortOrder) first — a new child lands on top without renumbering. */
@@ -203,6 +243,17 @@ class PageComponent
     public function setSpacingBottom(?string $spacingBottom): self
     {
         $this->spacingBottom = $spacingBottom;
+        return $this;
+    }
+
+    public function getColumnWidth(): ?int
+    {
+        return $this->columnWidth;
+    }
+
+    public function setColumnWidth(?int $columnWidth): self
+    {
+        $this->columnWidth = $columnWidth;
         return $this;
     }
 }

@@ -1,6 +1,6 @@
 # Machine-specific overrides for Kobra.
 # Copy to config/local.neon (gitignored) and edit. Bootstrap loads it automatically.
-# In the local Docker setup config/docker.neon is loaded after it, so the database below doesn't apply there.
+# In the local Docker setup config/docker.neon is loaded after it, so the database below doesn't apply there (rootAdmin does).
 #
 # After changing this file's *content*, delete temp/cache/nette.configurator/
 # — bin/console runs in non-debug mode and keeps the cached DI container otherwise.
@@ -23,7 +23,7 @@ parameters:
 		# note modern MySQL reports versions like '9.6.0', not just '8.0'):
 		#serverVersion: '8.0'
 
-	# The root admin — on the server the only account there is at first (migrations create none).
+	# The root admin — the only account there is at first, locally and on the server (migrations create none).
 	# Password checked only against this hash; not editable in the admin. Make the hash with
 	#   docker compose exec app php bin/console app:hash-password
 	# (asks for the password without echo — that's why there's no -T). Keep the single quotes.

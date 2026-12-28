@@ -5,7 +5,7 @@ namespace App\Core\Security;
 use InvalidArgumentException;
 
 /**
- * The root admin from `parameters.rootAdmin` (config/local.neon on the server): always an active admin, and the password
+ * The root admin from `parameters.rootAdmin` (config/local.neon, not in git): always an active admin, and the password
  * is checked only against the hash there, so access can be recovered by editing that file. Nobody can change this account
  * in the admin. Not configured = empty username.
  */

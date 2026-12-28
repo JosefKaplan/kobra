@@ -62,7 +62,7 @@ class FormHelper
 	public const ERR_LOGIN_PENDING = 'Účet čeká na schválení administrátorem.';
 	public const ERR_LOGIN_INACTIVE = 'Tento účet není aktivní.';
 	public const ERR_ROOT_ADMIN_EMAIL_TAKEN = 'E-mail hlavního administrátora z config/local.neon má jiný účet. Změňte e-mail v configu, nebo ten účet smažte.';
-	public const ERR_LOGIN_LOCKED = 'Příliš mnoho neúspěšných pokusů o přihlášení. Zkuste to znovu za %d minut.';
+	public const ERR_LOCKED_OUT = 'Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %d minut.';
 
 	# FLASH MESSAGES
 	public const FLASH_USER_UPDATED = 'Údaje byly úspěšně aktualizovány.';

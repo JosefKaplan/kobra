@@ -103,6 +103,7 @@ final class Version20260904120000 extends AbstractMigration
                 is_visible TINYINT(1) DEFAULT 1 NOT NULL,
                 spacing_top VARCHAR(10) DEFAULT NULL,
                 spacing_bottom VARCHAR(10) DEFAULT NULL,
+                column_width SMALLINT DEFAULT NULL,
                 page_id INT NOT NULL,
                 parent_id INT DEFAULT NULL,
                 created_date DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,

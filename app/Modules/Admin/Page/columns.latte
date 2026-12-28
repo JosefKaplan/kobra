@@ -24,13 +24,8 @@
 		<ul class="dropdown-menu dropdown-menu-end">
 			<li><h6 class="dropdown-header small text-muted">Typ obsahu sloupce</h6></li>
 			<li>
-				<a class="dropdown-item" n:href="addComponent! pageId => $page->getId(), type => 'heading', parentId => $component->getId()">
-					<i class="bi bi-type-h2 me-2 text-type-heading"></i>Nadpis
-				</a>
-			</li>
-			<li>
 				<a class="dropdown-item" n:href="addComponent! pageId => $page->getId(), type => 'text_block', parentId => $component->getId()">
-					<i class="bi bi-text-paragraph me-2 text-type-text_block"></i>Textový blok
+					<i class="bi bi-text-paragraph me-2 text-type-text_block"></i>Text
 				</a>
 			</li>
 			<li>
@@ -48,10 +43,41 @@
 </div>
 
 <p class="text-muted">
-	Každý sloupec je samostatný blok. Na webu se sloupce zobrazí vedle sebe ve stejné šířce,
+	Každý sloupec je samostatný blok. Na webu se sloupce zobrazí vedle sebe
 	v pořadí zleva doprava — šipkami <i class="bi bi-arrow-left"></i>/<i class="bi bi-arrow-right"></i> je přeuspořádáte.
 	Nejvýše 4 sloupce.
 </p>
+
+{var $columnShares = $component->getColumnShares()}
+<form n:if="count($columnShares) > 1" method="post" action="{link saveColumnWidths! componentId => $component->getId()}"
+      class="card shadow-sm mb-4" data-column-widths
+      data-grid-size="{App\Entity\PageComponent::COLUMN_GRID_SIZE}" data-min-computed="{App\Entity\PageComponent::COLUMN_MIN_COMPUTED}">
+	<div class="card-header fw-semibold py-2"><i class="bi bi-arrows me-1"></i>Šířky sloupců</div>
+	<div class="card-body">
+		<div class="column-widths">
+			{foreach $component->getOrderedChildren() as $child}
+				{continueIf !$child->isVisible()}
+				<div class="column-widths-item" style="flex-grow: {$columnShares[$child->getId()]}" data-column>
+					<div class="column-widths-bar">#{$iterator->counter} <strong data-column-percent></strong></div>
+					<select name="width[{$child->getId()}]" class="form-select form-select-sm" aria-label="Šířka sloupce #{$iterator->counter}">
+						<option value="">Dopočítá se</option>
+						{foreach App\Entity\PageComponent::COLUMN_WIDTHS as $width => $label}
+							<option value="{$width}" {if $child->getColumnWidth() === $width}selected{/if}>{$label}</option>
+						{/foreach}
+					</select>
+				</div>
+			{/foreach}
+		</div>
+		<div class="d-flex align-items-center gap-2 mt-3">
+			<span class="small text-muted me-auto">
+				Nastavte šířku jen tam, kde na ní záleží, zbytek řádku se rozdělí mezi ostatní sloupce.
+				Šedé volby by se do řádku nevešly. Na mobilu jsou sloupce pod sebou.
+			</span>
+			<button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-columns-equal>Všechny stejně</button>
+			<button type="submit" class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-check-lg me-1"></i>Uložit šířky</button>
+		</div>
+	</div>
+</form>
 
 <div class="row g-3">
 	{foreach $component->getOrderedChildren() as $child}
