@@ -36,9 +36,9 @@
 	{case 'masonry'}
 		{var $tiles = array_filter($component->getOrderedChildren(), fn (App\Entity\PageComponent $t) => $t->isVisible() && trim($t->getContent()['main_image_url'] ?? '') !== '')}
 		<div n:if="count($tiles)" class="page-masonry mb-4" n:attr="style: $spacingStyle">
-			{foreach $tiles as $tile}
+			<div n:foreach="$tiles as $tile" class="page-masonry-cell">
 				{include renderComponent, component: $tile}
-			{/foreach}
+			</div>
 		</div>
 
 		{var $tileList = array_values($tiles)}

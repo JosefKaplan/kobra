@@ -284,14 +284,19 @@ $masonry-radius: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(140px, calc((100% - 4 * #{$masonry-gap}) / 5)), 1fr));
   gap: $masonry-gap;
-  // the design frames every tile with a thin white line, the outer edge included
   padding: $masonry-gap;
-  background: $masonry-gap-color;
 
   img {
     object-fit: cover;
     border-radius: $masonry-radius;
   }
+}
+
+// The design frames every tile with a thin white line, the outer edge included. The cell draws it, not the grid
+// (empty places in the last row would be white too) and not the tile (the line would grow with it on hover).
+.page-masonry-cell {
+  background: $masonry-gap-color;
+  box-shadow: 0 0 0 $masonry-gap $masonry-gap-color;
 }
 
 .page-masonry-item {

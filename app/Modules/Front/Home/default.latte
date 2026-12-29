@@ -11,6 +11,9 @@
 {block content}
     {ifset $page}
         {* Admin-selected homepage (see Nastavení webu in the page administration) *}
+        {* main heading for search engines and screen readers; a hero block brings its own visible one *}
+        {var $hasHero = array_filter($page->getRootComponents(), fn($component) => $component->isVisible() && $component->getType() === 'hero')}
+        <h1 n:if="!$hasHero" class="visually-hidden">{$page->getTitle()}</h1>
         {include '../components.latte', page: $page}
     {else}
         <div class="page-hero mb-5">

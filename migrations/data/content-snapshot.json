@@ -27,7 +27,7 @@
         "pages": [
             {
                 "id": 1,
-                "title": "Homepage",
+                "title": "Grafické studio Kobra Design Brno",
                 "link": "homepage",
                 "description": "Kobra design studio z Brna – vizuální identita, tvorba loga, online i offline grafika, sazba, grafika pro sociální sítě a animace. Od roku 1992.",
                 "is_visible": 1,
@@ -35,7 +35,7 @@
                 "footer_block_id": 5,
                 "created_date": "2026-09-04 14:47:50",
                 "created_by": null,
-                "edited_date": "2026-12-14 16:11:23",
+                "edited_date": "2026-12-29 14:33:31",
                 "edited_by": null
             },
             {
