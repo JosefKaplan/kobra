@@ -29,6 +29,13 @@ $wide-width: calc(100vw - 2 * (#{$panel-inset} + #{$wide-gutter}));
   background: $canvas-bg;
 }
 
+// on phones the text starts at the same left edge as the logo
+@include media-breakpoint-down(md) {
+  main > .container {
+    padding-inline: $wide-gutter;
+  }
+}
+
 .navbar-brand {
   font-weight: 700;
   letter-spacing: -.01em;
@@ -315,6 +322,9 @@ $masonry-radius: 0;
 }
 
 .masonry-book-modal {
+  // Safari rounds the dialog's height down, so the page would show through in the last row of pixels
+  background: $book-bg;
+
   // Bootstrap's fullscreen dialog is exactly one viewport tall and expects a .modal-body to scroll
   // inside it; the book has none, so dialog + content grow with the book instead and the whole
   // .modal scrolls — otherwise a book taller than the screen overflows the background and,
@@ -443,6 +453,12 @@ $masonry-radius: 0;
     margin-top: .5rem;
     padding-block: 1rem;
     background: $book-bg;
+  }
+
+  // the padding makes the thin arrows big enough for a finger, the margin keeps them where they were
+  .book-nav {
+    margin: -.75rem;
+    padding: .75rem;
   }
 
   .book-nav svg {

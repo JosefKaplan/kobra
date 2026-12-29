@@ -10,6 +10,7 @@ import { initMasonryBooks } from './front/masonry';
 import { initSiteMenu } from './front/site-menu';
 
 netteForms.initOnLoad();
-initKobraLogos();
 initMasonryBooks();
 initSiteMenu();
+// last: the animation library fails in older browsers (Safari before 15.4), which must not take the rest down with it
+initKobraLogos();

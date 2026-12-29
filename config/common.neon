@@ -30,6 +30,9 @@ parameters:
 
 
 application:
+	errorPresenter:
+		4xx: Front:Error
+		5xx: Nette:Error
 	mapping:
 		Front: App\Modules\Front\**Presenter
 		Admin: App\Modules\Admin\**Presenter

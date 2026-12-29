@@ -128,9 +128,10 @@
 	{var $footerCarousel = $footerBlock?->getContent()['carousel'] ?? null}
 	{var $footerSlides = array_values(array_filter(is_array($footerCarousel) ? $footerCarousel : [], fn ($s) => is_array($s) && trim($s['image_url'] ?? '') !== ''))}
 	<footer n:if="$footerText !== '' || count($footerSlides)" class="py-4">
-		{var $copies = max(2, (int) ceil(12 / max(1, count($footerSlides))))}
+		{* one copy scrolls away while the others must still fill the screen: 34 square slides cover 3840 px *}
+		{var $copies = 1 + (int) ceil(34 / max(1, count($footerSlides)))}
 		<div n:if="count($footerSlides)" n:class="footer-carousel, $footerText !== '' ? 'mb-4'" aria-label="Galerie">
-			<div class="footer-carousel-track" style="--carousel-copies: {$copies}; --carousel-duration: {$copies * count($footerSlides) * 3}s">
+			<div class="footer-carousel-track" style="--carousel-copies: {$copies}; --carousel-duration: {count($footerSlides) * 6}s">
 				{for $copy = 0; $copy < $copies; $copy++}
 					{foreach $footerSlides as $slide}
 						{var $slideLink = trim($slide['link_url'] ?? '')}

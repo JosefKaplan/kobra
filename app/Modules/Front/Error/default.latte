@@ -1,0 +1,11 @@
+{varType bool $isNotFound}
+
+{block title}{$isNotFound ? 'Stránka nenalezena' : 'Požadavek se nepodařilo zpracovat'}{/block}
+
+{block content}
+<div class="text-center py-5">
+	<h1>{include title}</h1>
+	<p class="mb-4">{$isNotFound ? 'Tahle stránka tu není. Možná se přesunula, nebo je v adrese překlep.' : 'Zkuste to prosím znovu z úvodní stránky.'}</p>
+	<a n:href=":Front:Home:default" class="btn btn-primary">Na úvodní stránku</a>
+</div>
+{/block}
