@@ -33,6 +33,11 @@ Na VPS by šel použít stejný image, ale to dává smysl až s CI/CD nebo víc
 
 ## 3. Krok za krokem: nasazení na sdílený hosting
 
+**Zkouška nanečisto a hotový balíček:** `bash docker/staging/rebuild.sh` udělá kroky níže lokálně. Z aktuálních souborů projektu
+(i necommitnutých, na ty upozorní) připraví balíček pro FTP (`../kobra-ftp`, pořadí nahrávání je v jeho `NAVOD.txt`), databázi vytvoří z migrací a nainstaluje
+obojí na čistý „server“ v produkčním režimu: http://127.0.0.1:8001. Přihlásíš se stejně jako lokálně. Každé spuštění začíná
+od nuly a vývojové databáze se nedotkne. Zastavíš ho `docker compose -f docker/staging/compose.yaml stop`.
+
 PHP a Composer běží lokálně jen v Dockeru, proto se jejich příkazy spouštějí přes `docker compose exec app …`.
 
 ### 3.1 Lokální build
@@ -118,7 +123,7 @@ temp/           ← stačí prázdný adresář
 log/            ← stačí prázdný adresář
 ```
 
-**Nenahrávej:** `node_modules/`, `.git/`, `.idea/`, `phpstan.neon`, `package*.json`, `vite.config.ts`, `assets/` (zdrojáky Sass/JS — na serveru jsou k ničemu), `compose.yaml`, `docker/` a `config/docker.neon` (Docker je jen pro lokální vývoj; `docker.neon` má veřejně známé heslo lokálního admina a root/root k DB — bez proměnné `KOBRA_DOCKER` se sice nenačte, ale na serveru nemá co dělat).
+**Nenahrávej:** `node_modules/`, `.git/`, `.idea/`, `phpstan.neon`, `package*.json`, `vite.config.ts`, `assets/` (zdrojáky Sass/JS — na serveru jsou k ničemu), `compose.yaml`, `docker/` a `config/docker.neon` (Docker je jen pro lokální vývoj; `docker.neon` má root/root k lokální DB — bez proměnné `KOBRA_DOCKER` se sice nenačte, ale na serveru nemá co dělat).
 
 **Obrázky** (`www/uploads/2026/…` a `www/thumbs/2026/…`) zatím nech být, přijdou na řadu až po migraci — viz 3.5.
 

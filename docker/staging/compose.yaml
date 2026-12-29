@@ -1,0 +1,31 @@
+# Local rehearsal of the production server, built by rebuild.sh: the FTP package in production mode, with its own
+# database made from the migrations. It shares nothing with the development setup in compose.yaml.
+name: kobra-staging
+
+services:
+  app:
+    build: ../php
+    # no KOBRA_DOCKER, so no debug mode and no config/docker.neon, and PHP's production settings: as on the hosting
+    command: bash -c 'cp "$$PHP_INI_DIR/php.ini-production" "$$PHP_INI_DIR/php.ini" && exec apache2-foreground'
+    ports:
+      - "127.0.0.1:8001:80"
+    volumes:
+      - ../../../kobra-staging:/var/www/html
+      - ../php/dev.ini:/usr/local/etc/php/conf.d/zz-kobra.ini:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: staging
+      MARIADB_DATABASE: kobra
+      MARIADB_USER: kobra_web
+      MARIADB_PASSWORD: staging
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

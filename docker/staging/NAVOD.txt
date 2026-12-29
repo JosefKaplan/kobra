@@ -1,0 +1,16 @@
+KOBRA: co kam nahrát (vytvořil docker/staging/rebuild.sh, nic tu needituj ručně)
+
+1. V 1-aplikace/config zkopíruj local.neon.example jako local.neon a doplň údaje
+   k databázi, serverVersion, rootAdmin (passwordHash, totpSecret) a totpEncryptionKey.
+   Pro server vytvoř nové, ne stejné jako lokálně (DEPLOYMENT.md, 3.2).
+2. Přes FTP nahraj obsah složky 1-aplikace, včetně skrytých souborů .htaccess.
+   Veřejná smí být jen složka www/ (viz DEPLOYMENT.md, 3.4).
+3. V phpMyAdminu importuj 2-databaze-kobra.sql do nové PRÁZDNÉ databáze.
+   Soubor maže a znovu zakládá své tabulky, do databáze WordPressu nepatří.
+4. Teprve potom nahraj obsah 3-obrazky (sloučí se do www/uploads a www/thumbs).
+5. Složkám temp, log, www/uploads a www/thumbs nastav práva 775.
+6. Přihlas se na /auth/login a v Obrázcích zkontroluj, že „Chybí soubor“ je 0.
+
+Do administrace nechoď dřív než po kroku 4: denní úklid maže obrázky,
+na které v databázi nic neodkazuje.
+Po každé změně webu nebo obsahu spusť skript znovu.
