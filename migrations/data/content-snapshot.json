@@ -127,7 +127,7 @@
             {
                 "id": 102,
                 "type": "contact_info",
-                "content": "{\"heading\": \"Napi\\u0161te n\\u00e1m, nebo se zastavte ve studiu.\", \"intro\": \"R\\u00e1di probereme v\\u00e1\\u0161 projekt \\u2013 ozv\\u011bte se e-mailem, telefonicky, nebo si domluvte sch\\u016fzku v brn\\u011bnsk\\u00e9m studiu.\", \"email\": \"info@kobra.cz\", \"phone\": \"+420 777 790 035\", \"studio_address\": \"J\\u00edlkova 38\\r\\n615 00 Brno\\r\\n\\u010cesk\\u00e1 republika\", \"billing_address\": \"Sentice 117\\r\\n666 03 Sentice\\r\\n\\u010cesk\\u00e1 republika\", \"company\": \"Kobra Design, s. r. o.\", \"ico\": \"63470080\", \"dic\": \"CZ 63470080\", \"register\": \"Z\\u00e1pis v obchodn\\u00edm rejst\\u0159\\u00edku u KS Brno, odd\\u00edl C, vlo\\u017eka 19893\", \"social\": \"Instagram | https:\\/\\/www.instagram.com\\/\\r\\nFacebook | https:\\/\\/www.facebook.com\\/\"}",
+                "content": "{\"heading\":\"Napi\\u0161te n\\u00e1m, nebo se zastavte ve studiu.\",\"intro\":\"R\\u00e1di probereme v\\u00e1\\u0161 projekt \\u2013 ozv\\u011bte se e-mailem, telefonicky, nebo si domluvte sch\\u016fzku v brn\\u011bnsk\\u00e9m studiu.\",\"email\":\"info@kobra.cz\",\"phone\":\"+420 777 790 035\",\"studio_address\":\"J\\u00edlkova 38\\r\\n615 00 Brno\\r\\n\\u010cesk\\u00e1 republika\",\"billing_address\":\"Sentice 117\\r\\n666 03 Sentice\\r\\n\\u010cesk\\u00e1 republika\",\"company\":\"Kobra Design, s. r. o.\",\"ico\":\"63470080\",\"dic\":\"CZ 63470080\",\"register\":\"Z\\u00e1pis v obchodn\\u00edm rejst\\u0159\\u00edku u KS Brno, odd\\u00edl C, vlo\\u017eka 19893\",\"social\":\"Instagram | https:\\/\\/www.instagram.com\\/studiokobra\\/\\r\\nFacebook | https:\\/\\/www.facebook.com\\/www.kobra.cz\"}",
                 "sort_order": 1,
                 "is_visible": 1,
                 "spacing_top": "sm",
@@ -137,7 +137,7 @@
                 "parent_id": null,
                 "created_date": "2026-09-19 14:50:51",
                 "created_by": null,
-                "edited_date": "2026-12-17 22:56:31",
+                "edited_date": "2026-12-29 16:50:15",
                 "edited_by": null
             },
             {

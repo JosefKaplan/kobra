@@ -68,7 +68,7 @@ docker compose logs -f app                    # výstup Apache a PHP (Tracy logu
 
 Jde to i s PHP 8.5 a MariaDB přímo na stroji. Databázi nastav v `config/local.neon` (viz
 `config/local.neon.example`) a vytvoř ji (`CREATE DATABASE kobra CHARACTER SET utf8mb4 COLLATE
-utf8mb4_unicode_ci`). PHP musí mít zapnutý `output_buffering` a `upload_max_filesize` i
+utf8mb4_unicode_ci`). PHP musí mít `upload_max_filesize` i
 `post_max_size` aspoň 8 MB (viz `docker/php/dev.ini`). Pak `php bin/console migrations:migrate
 --no-interaction` a `php -S localhost:8000 -t www`. Bez Dockeru běží aplikace v produkčním režimu (chyby jen do `log/`, žádná
 Tracy) a nemá žádný účet: hlavního admina si nastav v `config/local.neon` (`parameters.rootAdmin`, viz
@@ -102,7 +102,6 @@ parameters:
     name: kobra
     user: <db-uzivatel>
     password: '<db-heslo>'
-    serverVersion: '10.11.11-MariaDB'   # reálná verze DB serveru
 ```
 
 Spusťte migrace:

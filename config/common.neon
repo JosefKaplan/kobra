@@ -44,6 +44,10 @@ database:
 		lazy: true
 
 
+php:
+	date.timezone: Europe/Prague   # the hosting's default may be UTC
+
+
 http:
 	headers:
 		X-Powered-By: null   # Nette's default advertises the framework
@@ -58,6 +62,7 @@ session:
 
 
 assets:
+	baseUrl: /   # no scheme and host: behind a proxy that ends HTTPS they'd be http:// and the browser would block them
 	mapping:
 		default:
 			type: vite
@@ -88,7 +93,7 @@ extensions:
 # Commands are services (found by type, loaded lazily — only the one being run is created).
 console:
 	name: Kobra
-	# The CLI has no HTTP request: links and asset URLs built by commands start with this.
+	# The CLI has no HTTP request: links built by commands start with this.
 	# Override in config/local.neon if you serve the app elsewhere.
 	url: http://localhost:8000
 

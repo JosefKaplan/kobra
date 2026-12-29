@@ -3,11 +3,6 @@
 # Allow access to all resources by default
 Require all granted
 
-# Disable directory listing for security reasons
-<IfModule mod_autoindex.c>
-	Options -Indexes
-</IfModule>
-
 # Enable pretty URLs (removing the need for "index.php" in the URL)
 <IfModule mod_rewrite.c>
 	RewriteEngine On
@@ -21,17 +16,22 @@ Require all granted
 	# Block access to hidden files (starting with a dot) and URLs resembling WordPress admin paths
 	RewriteRule /\.|^\.|^wp-(login|admin|includes|content) - [F]
 
-	# Force usage of HTTPS (secure connection). Uncomment if you have SSL setup.
-	# RewriteCond %{HTTPS} !on
-	# RewriteRule .? https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+	# Force HTTPS, but only when the hosting's proxy says the visitor came over plain http. Behind a proxy that ends
+	# HTTPS, %{HTTPS} is off for everyone, so the usual rule testing it would redirect forever.
+	RewriteCond %{HTTP:X-Forwarded-Proto} ^http$ [NC]
+	RewriteRule .? https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+	# Kobra's address is www.kobra.cz
+	RewriteCond %{HTTP_HOST} ^kobra\.cz$ [NC]
+	RewriteRule .? https://www.kobra.cz%{REQUEST_URI} [R=301,L]
 
 	# Return 404 for missing files with specific extensions (images, scripts, styles, archives)
 	RewriteCond %{REQUEST_FILENAME} !-f
 	RewriteRule \.(pdf|js|mjs|ico|gif|jpg|jpeg|png|webp|avif|svg|css|rar|zip|7z|tar\.gz|map|eot|ttf|otf|woff|woff2)$ - [L]
 
-	# Front controller pattern - all requests are routed through index.php
+	# Front controller pattern - all requests are routed through index.php, folders too, so they are never listed
+	# ("Options -Indexes" would be an error 500 where the hosting doesn't allow Options)
 	RewriteCond %{REQUEST_FILENAME} !-f
-	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteRule . index.php [L]
 </IfModule>
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Builds the FTP package (../kobra-ftp) from the project's current files and installs it on a clean local "server"
-# (../kobra-staging, http://127.0.0.1:8001) in the same order as on the hosting. Every run starts from nothing.
+# Builds the FTP package (../kobra-ftp and its zip) from the project's current files and installs it on a clean local
+# "server" (../kobra-staging, http://127.0.0.1:8001) the way NAVOD.txt says. Every run starts from nothing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 package=../kobra-ftp
+web="$package/kobra-web"
 server=../kobra-staging
+production_config=../kobra-produkce.local.neon
 staging() { docker compose -f docker/staging/compose.yaml "$@"; }
 
 if [ -n "$(git status --porcelain -- app bin config migrations www composer.json composer.lock assets package.json package-lock.json)" ]; then
@@ -19,22 +21,28 @@ fi
 echo "== 1/5 balíček: aplikace"
 npm run build >/dev/null
 staging down -v --remove-orphans 2>/dev/null
-rm -rf "$package" "$server"
-mkdir -p "$package/1-aplikace" "$package/3-obrazky/www" "$server"
+rm -rf "$package" "$package.zip" "$server"
+mkdir -p "$web" "$server"
 # without gitignored files, such as config/local.neon with its secrets
 git ls-files -z --cached --others --exclude-standard -- .htaccess app bin config migrations temp www composer.json composer.lock \
-	| COPYFILE_DISABLE=1 tar -c --null -T - | tar -x -C "$package/1-aplikace"
-rm "$package/1-aplikace/config/docker.neon" "$package/1-aplikace/config/git.code-workspace"
-mkdir -p "$package/1-aplikace/log" "$package/1-aplikace/temp/sessions"
-cp -R www/assets "$package/1-aplikace/www/"
+	| COPYFILE_DISABLE=1 tar -c --null -T - | tar -x -C "$web"
+rm "$web"/config/{docker.neon,git.code-workspace,local.neon.example}
+mkdir -p "$web/log" "$web/temp/sessions"
+cp -R www/assets "$web/www/"
 # without the development packages; copied first, so nothing has to be downloaded
-cp -R vendor "$package/1-aplikace/"
-docker compose run --rm --no-deps -T -v "$PWD/$package/1-aplikace:/package" -w /package app \
+cp -R vendor "$web/"
+docker compose run --rm --no-deps -T -v "$PWD/$web:/package" -w /package app \
 	composer install --no-dev --optimize-autoloader --no-interaction --quiet
-rm "$package/1-aplikace/composer.json" "$package/1-aplikace/composer.lock"
+rm "$web/composer.json" "$web/composer.lock"
+find "$web/vendor" -type d \( -name .github -o -name .claude \) -prune -exec rm -rf {} +
 
 echo "== 2/5 balíček: obrázky"
-rsync -a --exclude .DS_Store www/uploads www/thumbs "$package/3-obrazky/www/"
+rsync -a --exclude .DS_Store www/uploads www/thumbs "$web/www/"
+chmod -R u=rwX,go=rX "$web"
+chmod -R g+w "$web"/{log,temp,www/uploads,www/thumbs}
+# for bin/check-server.php: finds files lost or damaged on the way to the server
+(cd "$web" && find . -type f ! -name .DS_Store -print0 | sort -z | xargs -0 md5 -r | sed 's/^\([0-9a-f]*\) \.\//\1  /') > "$package/files.md5"
+mv "$package/files.md5" "$web/"
 
 write_config() { # $1 = database
 	cat > "$server/config/local.neon" <<NEON
@@ -54,7 +62,7 @@ NEON
 }
 
 echo "== 3/5 databáze: z migrací, export do balíčku"
-cp -R "$package/1-aplikace/." "$server/"
+cp -Rp "$web/." "$server/"
 staging build --quiet >/dev/null
 staging up -d --wait 2>/dev/null
 write_config kobra_build
@@ -64,20 +72,28 @@ if grep -qi "skipped" <<<"$migration_output"; then
 	echo "$migration_output" >&2
 	exit 1
 fi
-# the first line of a newer dump is a MariaDB-only command, which phpMyAdmin and MySQL don't understand
-staging exec -T db mariadb-dump -ukobra_web -pstaging --no-tablespaces --skip-comments kobra_build | sed '/^\/\*M!999999/d' > "$package/2-databaze-kobra.sql"
+# the first line of a newer dump is a MariaDB-only command, which phpMyAdmin and MySQL don't understand;
+# without LOCK TABLES, because a hosting's database user may not have the right
+staging exec -T db mariadb-dump -ukobra_web -pstaging --no-tablespaces --skip-comments --skip-add-locks kobra_build | sed '/^\/\*M!999999/d' > "$package/kobra.sql"
 staging exec -T db mariadb -uroot -pstaging -e "DROP DATABASE kobra_build"
 
-echo "== 4/5 server: import databáze, pak obrázky"
+echo "== 4/5 server: import databáze"
 write_config kobra
-staging exec -T db mariadb -ukobra_web -pstaging kobra < "$package/2-databaze-kobra.sql"
-cp -R "$package/3-obrazky/www/." "$server/www/"
+staging exec -T db mariadb -ukobra_web -pstaging kobra < "$package/kobra.sql"
 cp docker/staging/NAVOD.txt "$package/"
+# the production secrets live outside git; from here on the package and its zip must stay private
+if [ -f "$production_config" ]; then
+	install -m 644 "$production_config" "$web/config/local.neon"
+else
+	echo "POZOR: chybí $production_config, balíček je bez config/local.neon." >&2
+fi
+(cd .. && zip -rqX kobra-ftp.zip kobra-ftp -x "*.DS_Store")
 
 echo "== 5/5 kontrola"
+staging exec -T app php bin/check-server.php
 for path in / /auth/login; do
 	status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8001$path")
 	echo "$path $status"
 	[ "$status" = 200 ]
 done
-echo "Hotovo: http://127.0.0.1:8001 (admin: /auth/login, stejné heslo a kód jako lokálně). Balíček pro FTP: $package"
+echo "Hotovo: http://127.0.0.1:8001 (admin: /auth/login, stejné heslo a kód jako lokálně). Balíček pro FTP: $package a $package.zip"

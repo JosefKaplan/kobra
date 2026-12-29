@@ -1,16 +1,9 @@
-KOBRA: co kam nahrát (vytvořil docker/staging/rebuild.sh, nic tu needituj ručně)
+KOBRA: NAHRÁNÍ NA SERVER
 
-1. V 1-aplikace/config zkopíruj local.neon.example jako local.neon a doplň údaje
-   k databázi, serverVersion, rootAdmin (passwordHash, totpSecret) a totpEncryptionKey.
-   Pro server vytvoř nové, ne stejné jako lokálně (DEPLOYMENT.md, 3.2).
-2. Přes FTP nahraj obsah složky 1-aplikace, včetně skrytých souborů .htaccess.
-   Veřejná smí být jen složka www/ (viz DEPLOYMENT.md, 3.4).
-3. V phpMyAdminu importuj 2-databaze-kobra.sql do nové PRÁZDNÉ databáze.
-   Soubor maže a znovu zakládá své tabulky, do databáze WordPressu nepatří.
-4. Teprve potom nahraj obsah 3-obrazky (sloučí se do www/uploads a www/thumbs).
-5. Složkám temp, log, www/uploads a www/thumbs nastav práva 775.
-6. Přihlas se na /auth/login a v Obrázcích zkontroluj, že „Chybí soubor“ je 0.
-
-Do administrace nechoď dřív než po kroku 4: denní úklid maže obrázky,
-na které v databázi nic neodkazuje.
-Po každé změně webu nebo obsahu spusť skript znovu.
+1. DATABÁZE: nová prázdná MariaDB, heslo jen písmena a číslice.
+2. CONFIG: v kobra-web/config/local.neon přepiš 4x DOPLNIT.
+3. SOUBORY: složku kobra-web přes FTP vedle složky www s WordPressem, ne do ní.
+4. IMPORT: kobra.sql v phpMyAdminu do nové databáze.
+5. PRÁVA 775 i podsložkám v kobra-web: temp, log, www/uploads, www/thumbs.
+6. KONTROLA ve WebSSH: php8.5 kobra-web/bin/check-server.php
+7. PŘEPNUTÍ AŽ SPOLEČNĚ: PHP 8.5, veřejná složka kobra-web/www.

@@ -8,8 +8,8 @@ Průvodce nasazením aplikace Kobra (Nette 3, PHP 8.5, MariaDB 10.6+) na produk�
 
 | Požadavek | Detail | Poznámka |
 |---|---|---|
-| PHP 8.5 | + rozšíření `pdo_mysql`, `gd` (s JPEG a WebP), `exif`, `intl`, `mbstring`, `iconv` | stejná sada jako v lokálním Dockeru (`docker/php/Dockerfile`) |
-| MariaDB 10.6+ | databáze `kobra` (název lze změnit v configu); doporučeno 10.11 LTS | používá `pdo_mysql` a `mysql:` DSN – MariaDB mluví MySQL protokolem. Nastav `parameters.database.serverVersion` na reálnou verzi (`SELECT VERSION()`), např. `10.11.11-MariaDB` – suffix `-MariaDB` přepne Doctrine na MariaDBPlatform. MySQL 8 funguje taky (`serverVersion: '8.0'`). |
+| PHP 8.5 | + rozšíření `pdo_mysql`, `gd` (s JPEG a WebP), `exif`, `intl`, `mbstring`, `iconv`, `openssl`, `fileinfo` | stejná sada jako v lokálním Dockeru (`docker/php/Dockerfile`) |
+| MariaDB 10.6+ | databáze `kobra` (název lze změnit v configu); doporučeno 10.11 LTS | používá `pdo_mysql` a `mysql:` DSN – MariaDB mluví MySQL protokolem. MySQL 5.7 a 8.0 fungují taky (vyzkoušeno 12/2026). |
 | Apache + mod_rewrite | `www/.htaccess` už je připravený (front controller pattern) | nginx jde taky, ale vyžaduje vlastní konfiguraci |
 | Document root → `www/` | **jediný záludný bod na sdíleném hostingu** — viz krok 3.4 | kód aplikace (`app/`, `config/`, `vendor/`…) nesmí být veřejně dostupný |
 | Zapisovatelné `temp/`, `log/`, `www/uploads/` a `www/thumbs/` | DI kontejner, cache Latte, Tracy logy, sessions, nahrané obrázky a jejich náhledy | 775 a PHP běžící pod FTP uživatelem (sdílený hosting) nebo `www-data` vlastník (VPS); `temp/` nikdy 777 — leží v něm zkompilované PHP, které se spouští. `temp/sessions/` i `www/uploads/` jsou v repu jen jako `.gitkeep` – Nette/git je samy nezaloží; bez zápisu do `temp/sessions/` shodí "Failed to read session data", bez zápisu do `www/uploads/` selže každý upload |
@@ -34,7 +34,7 @@ Na VPS by šel použít stejný image, ale to dává smysl až s CI/CD nebo víc
 ## 3. Krok za krokem: nasazení na sdílený hosting
 
 **Zkouška nanečisto a hotový balíček:** `bash docker/staging/rebuild.sh` udělá kroky níže lokálně. Z aktuálních souborů projektu
-(i necommitnutých, na ty upozorní) připraví balíček pro FTP (`../kobra-ftp`, pořadí nahrávání je v jeho `NAVOD.txt`), databázi vytvoří z migrací a nainstaluje
+(i necommitnutých, na ty upozorní) připraví balíček pro FTP (`../kobra-ftp` a zip: složka `kobra-web`, `kobra.sql` a `NAVOD.txt` s postupem; config bere z `../kobra-produkce.local.neon`, takže obsahuje tajné údaje), databázi vytvoří z migrací a nainstaluje
 obojí na čistý „server“ v produkčním režimu: http://127.0.0.1:8001. Přihlásíš se stejně jako lokálně. Každé spuštění začíná
 od nuly a vývojové databáze se nedotkne. Zastavíš ho `docker compose -f docker/staging/compose.yaml stop`.
 
@@ -67,8 +67,7 @@ parameters:
 		host: db-hostname-z-administrace
 		name: nazev_db
 		user: db_user
-		password: '***'
-		serverVersion: '10.11.11-MariaDB'   # reálná verze – v administraci hostingu nebo SELECT VERSION()
+		password: '***'                 # jen písmena a číslice: % a ' mají v NEON význam (psaly by se %% a '')
 
 	# hlavní administrátor: jediný účet, který na prázdné produkci existuje
 	rootAdmin:
@@ -79,6 +78,10 @@ parameters:
 
 	# šifruje klíče dvoufázového ověření ostatních uživatelů v databázi
 	totpEncryptionKey: '…'              # openssl rand -base64 32
+
+http:
+	forceHttps: true                    # HTTPS končí na proxy hostingu a PHP o něm neví
+	proxy: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '<IP serveru>']   # komu věřit IP návštěvníka
 ```
 
 Hash hesla hlavního admina vytvoř lokálně (heslo aspoň 12 znaků; příkaz se ptá bez zobrazení, takže
@@ -95,13 +98,13 @@ porovnej `created_at` posledního řádku v `login_logs` se skutečným časem. 
 
 Migrace žádný účet nezakládají. Hlavní admin se přihlašuje heslem, jehož hash je v `local.neon`
 na serveru; v administraci ho nejde smazat, deaktivovat ani mu změnit heslo nebo roli. Při ztrátě hesla
-nebo telefonu vytvoř nový hash nebo `totpSecret` a přepiš ho v `local.neon` přes FTP, pak smaž `temp/cache/` (bez toho platí starý config;
-stará přihlášení tím skončí sama). `username` nesmí být jméno existujícího účtu — ten by se
+nebo telefonu vytvoř nový hash nebo `totpSecret` a přepiš ho v `local.neon` přes FTP; změna platí hned
+(stará přihlášení tím skončí sama). `username` nesmí být jméno existujícího účtu — ten by se
 hlavním adminem stal. Další lidé se registrují
 na `/auth/register` a účet jim schválí admin (Administrace → Uživatelé).
 
-Klíč je `name` (ne `dbname`). `serverVersion` musí sedět s reálnou verzí serveru, jinak
-Doctrine zvolí špatnou platformu a migrace/`orm:validate-schema` se rozejdou se schématem.
+Klíč je `name` (ne `dbname`). `serverVersion` vyplňuj jen tam, kde se spouští migrace: web samotný na ní nezávisí
+(vyzkoušeno i se špatnou hodnotou), ale `migrations:diff` a `orm:validate-schema` ano.
 
 Tento soubor je v `.gitignore` — na server ho nahraješ ručně přes SFTP, do gitu nikdy nepatří.
 
@@ -183,9 +186,10 @@ Pokud hosting vzdálený přístup k DB nemá: exportuj čerstvě zmigrovanou lo
 
 ### 3.6 Ověření a zabezpečení — hned po nasazení
 
+0. Ještě před přepnutím domény spusť na serveru `php8.5 bin/check-server.php`: ověří PHP, rozšíření, práva, config, databázi a jestli FTP nahrálo všechny soubory. Chyba 500 na webu má důvod v `log/exception.log`.
 1. Otevři web — musí naběhnout homepage (fallback stránka, dokud v adminu nevybereš CMS homepage).
-2. Aktivuj SSL a pak v `www/.htaccess` odkomentuj blok "Force usage of HTTPS" — **před prvním přihlášením**, ať heslo nejde po síti nešifrovaně.
-3. Přihlas se na `/auth/login` jako hlavní admin. Pak v phpMyAdminu ověř `SELECT ip_address FROM login_logs ORDER BY id DESC LIMIT 1`: musí to být tvoje veřejná IP (u IPv6 její síť, třeba `2001:db8:1:2::/64`). Když je tam IP proxy hostingu (třeba `127.0.0.1` nebo `10.…`), nastav v `local.neon` na serveru `http: proxy: <ta IP>` — jinak blokace po 10 neúspěšných pokusech zablokuje přihlášení všem najednou a session cookie může přijít o příznak `Secure`.
+2. Ověř, že `http://` skočí na `https://` — **před prvním přihlášením**, ať heslo nejde po síti nešifrovaně. `www/.htaccess` přesměruje, když proxy hostingu posílá `X-Forwarded-Proto`; jinak zapni přesměrování v administraci hostingu. Běžné pravidlo s `%{HTTPS}` nepoužívej, za proxy se zacyklí.
+3. Přihlas se na `/auth/login` jako hlavní admin. Pak v phpMyAdminu ověř `SELECT ip_address FROM login_logs ORDER BY id DESC LIMIT 1`: musí to být tvoje veřejná IP (u IPv6 její síť, třeba `2001:db8:1:2::/64`). Když je tam IP proxy hostingu, přidej ji v `local.neon` na serveru do `http: proxy`; když `unknown`, proxy neposílá `X-Forwarded-For` a musí to zapnout hosting — jinak blokace po 10 neúspěšných pokusech zablokuje přihlášení všem najednou a session cookie může přijít o příznak `Secure`.
    Až HTTPS běží, přidej do `local.neon` na serveru i HSTS: `http: headers: Strict-Transport-Security: 'max-age=31536000'`.
 4. Zkontroluj, že chyby nechodí na obrazovku (zkus neexistující URL — má přijít hezká 404, ne Tracy bluescreen). Případné chyby padají do `log/`.
 5. Projdi admin: vytvoř stránku, přidej komponenty, ověř že se ukládají (test zápisu do DB i `temp/`).
@@ -194,7 +198,7 @@ Pokud hosting vzdálený přístup k DB nemá: exportuj čerstvě zmigrovanou lo
 
 1. lokálně: `docker compose exec app composer install --no-dev` a `npm run build`
 2. nahrát přes SFTP změněné soubory (`app/`, `www/assets/`, případně `vendor/`)
-3. **smazat na serveru `temp/cache/`** (Nette v produkci nedetekuje změny šablon/configu)
+3. **smazat na serveru `temp/cache/`** (Nette v produkci nedetekuje změny kódu a šablon; jen změna `local.neon` se projeví sama)
 4. pokud přibyla migrace: spustit ji postupem 3.5
 
 Až tě tohle začne otravovat, je čas na deploy skript (rsync přes SSH) nebo GitHub Actions — ne dřív.

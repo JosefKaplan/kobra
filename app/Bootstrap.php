@@ -4,6 +4,7 @@ namespace App;
 
 use Nette;
 use Nette\Bootstrap\Configurator;
+use Nette\Utils\FileSystem;
 use Tracy\Debugger;
 
 
@@ -42,6 +43,10 @@ class Bootstrap
 		// The console stays in non-debug mode.
 		$this->configurator->setDebugMode(self::isLocalDocker() && PHP_SAPI !== 'cli');
 
+		// an FTP client may skip empty folders, and without these two every page (log/) or the login (sessions/) is an error 500
+		FileSystem::createDir($this->rootDir . '/log');
+		FileSystem::createDir($this->rootDir . '/temp/sessions');
+
 		$this->configurator->enableTracy($this->rootDir . '/log');
 		// two-factor secrets and codes must not end up in the error reports in log/ (Tracy hides only keys named exactly "password")
 		array_push(Debugger::getBlueScreen()->keysToHide, 'passwordHash', 'totpSecret', 'totpEncryptionKey', 'encryptionKey', 'newSecret', 'enrolmentSecret', 'enrolmentQr', 'recoveryCodes', 'secret', 'code');
@@ -57,6 +62,9 @@ class Bootstrap
 		// Machine-specific overrides (DB credentials, debug mode…) — not committed to git
 		if (is_file($configDir . '/local.neon')) {
 			$this->configurator->addConfig($configDir . '/local.neon');
+			// Part of the cached container's key: production mode never notices a changed config, so on the server
+			// a corrected database password would do nothing until someone deleted temp/cache.
+			$this->configurator->addStaticParameters(['localConfigTime' => filemtime($configDir . '/local.neon')]);
 		}
 
 		// After local.neon, which belongs to the Mac: in Docker the database is the `db` container

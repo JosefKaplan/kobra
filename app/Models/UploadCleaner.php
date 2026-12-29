@@ -88,6 +88,11 @@ final class UploadCleaner
 	 */
 	public function sweep(): int
 	{
+		// no components at all means an interrupted database import: every image would look unused
+		if ($this->connection->fetchOne('SELECT 1 FROM page_components LIMIT 1') === false) {
+			return 0;
+		}
+
 		$referenced = $this->referencedPaths();
 		$cutoff = time() - self::SWEEP_MIN_AGE;
 		$deleted = 0;
